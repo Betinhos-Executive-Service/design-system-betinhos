@@ -1,4 +1,4 @@
-/* @betinhos-executive-service/ui 3.11.0 · error-logger. Gerado por scripts/build-error-logger.mjs; não edite. */
+/* @betinhos-executive-service/ui 3.11.1 · error-logger. Gerado por scripts/build-error-logger.mjs; não edite. */
 "use strict";
 var BetinhosErrorLogger = (() => {
   var __defProp = Object.defineProperty;
@@ -124,7 +124,18 @@ var BetinhosErrorLogger = (() => {
       if (globalContext && clientUrl) return { clientUrl, xrm: null, globalContext };
     } catch {
     }
+    const origem = webResourceOrigin(current);
+    if (origem) return { clientUrl: origem, xrm: null, globalContext: { getClientUrl: () => origem } };
     return null;
+  }
+  function webResourceOrigin(current) {
+    var _a, _b;
+    try {
+      const url = new URL((_b = (_a = current.location) == null ? void 0 : _a.href) != null ? _b : "");
+      return url.protocol === "https:" && /\.dynamics\.com$/i.test(url.hostname) && /\/webresources\//i.test(url.pathname) ? url.origin : "";
+    } catch {
+      return "";
+    }
   }
   function cleanUrl(value) {
     return typeof value === "string" ? value.trim().replace(/\/+$/, "") : "";
@@ -172,7 +183,11 @@ var BetinhosErrorLogger = (() => {
       }
       return info;
     })().catch(() => ({ userId: "", userName: "", userEmail: "", userDomainName: "" }));
-    return state.userPromise;
+    const pending = state.userPromise;
+    void pending.then((info) => {
+      if (!info.userId && state.userPromise === pending) state.userPromise = null;
+    });
+    return pending;
   }
   var REDACTED = "[redacted]";
   var SENSITIVE_KEY = /(base64|conteudo|content|signature|assinatura|photo|foto|image|imagem|token|secret|senha|password|authorization|sharelink|cookie)/i;

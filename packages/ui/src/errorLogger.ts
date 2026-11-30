@@ -1,6 +1,6 @@
 // Registro de erros do front na tabela compartilhada de logs (new_appmotoristaslog).
 // Sem React e sem dependências: serve para telas React (subpath `error-logger`) e HTML único (dist/error-logger.iife.js).
-// Grava só com contexto Dataverse (Xrm ou GetGlobalContext); em modo mock não faz nada.
+// Grava só com contexto Dataverse (Xrm, GetGlobalContext ou web resource servido pelo Dataverse); em modo mock não faz nada.
 // Falha ao gravar nunca gera novo log: o envio não passa por request() da tela e todo erro interno é engolido.
 
 export const ERROR_LOG_TABLE = 'new_appmotoristaslog'
@@ -85,7 +85,7 @@ function win(): RuntimeWindow | null {
 
 // ---------- Contexto Dataverse ----------
 
-/** Procura o contexto em window.parent.Xrm, window.Xrm e GetGlobalContext, nessa ordem. Null = modo mock. */
+/** Procura o contexto em window.parent.Xrm, window.Xrm, GetGlobalContext e, por fim, a origem do web resource. Null = modo mock. */
 export function detectDataverseRuntime(): Runtime | null {
   const current = win()
   if (!current) return null
@@ -104,7 +104,20 @@ export function detectDataverseRuntime(): Runtime | null {
     const clientUrl = cleanUrl(globalContext?.getClientUrl?.())
     if (globalContext && clientUrl) return { clientUrl, xrm: null, globalContext }
   } catch { /* sem ClientGlobalContext */ }
+  // Web resource aberto pela URL direta (PWA): sem Xrm, mas a origem é o ambiente e o usuário vem do WhoAmI.
+  const origem = webResourceOrigin(current)
+  if (origem) return { clientUrl: origem, xrm: null, globalContext: { getClientUrl: () => origem } }
   return null
+}
+
+/** Vazio fora do Dataverse (localhost, outro domínio): continua modo mock. */
+function webResourceOrigin(current: RuntimeWindow) {
+  try {
+    const url = new URL(current.location?.href ?? '')
+    return url.protocol === 'https:' && /\.dynamics\.com$/i.test(url.hostname) && /\/webresources\//i.test(url.pathname) ? url.origin : ''
+  } catch {
+    return ''
+  }
 }
 
 function cleanUrl(value: unknown) {
@@ -154,7 +167,10 @@ function getUserInfo(runtime: Runtime): Promise<UserInfo> {
     }
     return info
   })().catch(() => ({ userId: '', userName: '', userEmail: '', userDomainName: '' }))
-  return state.userPromise
+  // Sem id (offline ou sessão expirada no PWA, que só tem o WhoAmI): não guarda, o próximo log tenta de novo.
+  const pending = state.userPromise
+  void pending.then((info) => { if (!info.userId && state.userPromise === pending) state.userPromise = null })
+  return pending
 }
 
 // ---------- Normalização e redação ----------

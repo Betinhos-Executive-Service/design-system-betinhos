@@ -13,7 +13,7 @@ description: "Verifica o logger de erros do front (@betinhos-executive-service/u
 - Token DEV: `az account get-access-token --resource "$DV_URL" --query accessToken -o tsv` (nunca grave o token em arquivo).
 
 ## Roteiro
-1. `pnpm --filter @betinhos-executive-service/ui exec vitest run src/errorLogger.test.ts` → 17 testes passando (registro, contexto, shim do shell via WhoAmI, POST com `credentials: include`, mock sem gravação, dedupe 60 s + limite 30, fila/retry 30 s, evento `online`, listeners e desinstalação, falha Dataverse HTTP e rede; `logAppErrorWithId`: id da linha em minúsculas e sem chaves pelo Xrm e pelo cabeçalho `OData-EntityId`, sem id em fila e ignorado, `logAppError` ainda devolve só o texto).
+1. `pnpm --filter @betinhos-executive-service/ui exec vitest run src/errorLogger.test.ts` → 21 testes passando (registro, contexto, shim do shell via WhoAmI, web resource pela URL direta do PWA (origem `https://*.dynamics.com/…/WebResources/`, com e sem prefixo de cache), WhoAmI offline não fixa usuário vazio, POST com `credentials: include`, mock sem gravação, dedupe 60 s + limite 30, fila/retry 30 s, evento `online`, listeners e desinstalação, falha Dataverse HTTP e rede; `logAppErrorWithId`: id da linha em minúsculas e sem chaves pelo Xrm e pelo cabeçalho `OData-EntityId`, sem id em fila e ignorado, `logAppError` ainda devolve só o texto).
 2. `pnpm --filter @betinhos-executive-service/ui exec tsc -p tsconfig.json --noEmit` → sem erros.
 3. `pnpm --filter @betinhos-executive-service/ui build` e `git diff --exit-code -- packages/ui/dist` → dist em dia (a 1ª linha traz a versão do pacote).
 4. IIFE expõe o global: `node -e "const vm=require('vm');const c={};vm.createContext(c);vm.runInContext(require('fs').readFileSync('packages/ui/dist/error-logger.iife.js','utf8'),c);console.log(Object.keys(c.BetinhosErrorLogger))"` → lista com `installErrorLogger`, `logAppError`, `logAppErrorWithId`, `logDataverseFailure`, `setErrorLogContext`.
@@ -22,7 +22,8 @@ description: "Verifica o logger de erros do front (@betinhos-executive-service/u
 7. Apagar a linha de teste: `DELETE /api/data/v9.2/new_appmotoristaslogs(<id>)` → 204; `GET` depois → 404.
 
 ## Casos de borda
-- Sem `Xrm`/`GetGlobalContext` → `skipped`, sem fetch nem localStorage (teste "modo mock").
+- Sem `Xrm`/`GetGlobalContext` e fora de `https://*.dynamics.com/…/WebResources/` (localhost, outro domínio, http) → `skipped`, sem fetch nem localStorage (testes "modo mock" e "origem fora do Dataverse").
+- Web resource pela URL direta (PWA, sem `Xrm`) → grava por `fetch` na origem da página, usuário pelo `WhoAmI`; sem resposta do `WhoAmI` o usuário não fica vazio para a sessão (o próximo log tenta de novo).
 - Falha ao gravar → fica na fila (`betinhos-error-log-queue-v1:<appName>`), sem gerar novo log.
 
 ## Evidência obrigatória
