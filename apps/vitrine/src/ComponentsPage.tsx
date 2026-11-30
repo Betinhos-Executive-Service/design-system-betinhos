@@ -2,8 +2,8 @@ import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react
 import { useQueryBandeira, useQueryTexto } from './nav/queryState'
 import { BarChart3, BellRing, Check, ChevronRight, CircleCheck, ClipboardList, Clock, Copy, EllipsisVertical, Eye, FileText, FolderKanban, Home, Inbox, LayoutDashboard, Lightbulb, ListChecks, Pencil, Plus, PlugZap, Receipt, RefreshCw, RotateCcw, SearchX, Settings, Signature, Trash2, TriangleAlert, Truck, Users, X } from 'lucide-react'
 import {
-  Alert, AlertCard, AppShell, Avatar, BottomNav, Breadcrumb, Button, DeltaBadge, Checkbox, ChoiceGroup, Cluster, DateTile, Dialog, Drawer, EmptyState, Field, Grid, Input, Menu, MetricCard, ModuleNav, type ModuleNavItem, PageHeader, PageToolbar, Pagination, Progress, ProgressRing, Radio, SearchBox, SegmentedControl, Select, Sheet, Skeleton, Spinner, Stack, StatCard, StatusBadge, Surface, Switch, Table, TableTitle, Tabs, Textarea, ToastProvider, Tooltip, Upload, ViewBar,
-  TableGroups, groupRows, createMemoryViewStore, defaultConfig, type ColumnCatalog, type ColumnCatalogEntry, filterOptions, matchesFilters, useTableFilters, type FilterField, type FilterOption, serializeConfig, selectionMenuActions, type SelectionAction, tableViewColumns, toggleColumn, useShellHeader, useTableView, useToast, type TableColumn, type TableCellStatus, type ViewConfig, type RowGroup, type AlertTone, type ButtonSize, type ButtonVariant, type ControlSize, type SelectOption, type StatusTone, type UploadFile,
+  Alert, AlertCard, AppShell, Avatar, BlackBoxTimeline, BottomNav, Breadcrumb, Button, DayStrip, DeltaBadge, Checkbox, ChoiceGroup, Cluster, DateTile, Dialog, Drawer, EmptyState, Field, Grid, Input, Menu, MetricCard, ModuleNav, type ModuleNavItem, PageHeader, PageToolbar, Pagination, Progress, ProgressRing, Radio, SearchBox, SegmentedControl, Select, Sheet, Skeleton, Spinner, Stack, StatCard, StatusBadge, Surface, Switch, Table, TableTitle, Tabs, Textarea, ToastProvider, Tooltip, Upload, ViewBar,
+  TableGroups, groupRows, createMemoryViewStore, defaultConfig, type ColumnCatalog, type ColumnCatalogEntry, filterOptions, matchesFilters, useTableFilters, type FilterField, type FilterOption, serializeConfig, selectionMenuActions, type SelectionAction, tableViewColumns, toggleColumn, useShellHeader, useTableView, useToast, type TableColumn, type TableCellStatus, type ViewConfig, type RowGroup, type AlertTone, type BlackBox, type DayStripDay, type ButtonSize, type ButtonVariant, type ControlSize, type SelectOption, type StatusTone, type UploadFile,
 } from '@betinhos/ui'
 import { PageLayout } from './PageLayout'
 
@@ -920,6 +920,87 @@ function AgruparServidorShowcase() {
   )
 }
 
+const DIAS_MS = 86_400_000
+/** Faixa fictícia de N dias terminando em 30/11/2026: usou na maior parte, um dia com erro, fins de semana sem uso e os primeiros sem dado. */
+function diasFicticios(total: number, semDado = 0): DayStripDay[] {
+  const fim = Date.UTC(2026, 10, 30)
+  return Array.from({ length: total }, (_, i) => {
+    const data = new Date(fim - (total - 1 - i) * DIAS_MS)
+    const date = data.toISOString().slice(0, 10)
+    const dow = data.getUTCDay()
+    if (i < semDado) return { date, state: 'nodata' }
+    if (i === total - 4) return { date, state: 'error', detail: '2 erros' }
+    return { date, state: dow === 0 || (dow === 6 && i % 2 === 0) ? 'unused' : 'used' }
+  })
+}
+
+function DayStripShowcase() {
+  const catorze = diasFicticios(14)
+  const trinta = diasFicticios(30, 3)
+  return (
+    <Section name="DayStrip" summary="Faixa de dias de uso: um quadradinho por dia (14 na tabela, 30 na gaveta). O estado não depende só da cor: usou é cheio, não usou é vazio, com erro é cheio com um ponto e sem dado é tracejado. Cada dia tem aria-label com data e estado.">
+      <p className="showcase__label">Compacto · 14 dias (célula de tabela)</p>
+      <div className="showcase__stage showcase__stage--wide">
+        <DayStrip days={catorze} size="compact" summary="11/14" />
+      </div>
+      <p className="showcase__label">Normal · 30 dias (gaveta), com legenda</p>
+      <div className="showcase__stage showcase__stage--wide">
+        <DayStrip days={trinta} summary="23/30" legend />
+      </div>
+    </Section>
+  )
+}
+
+const CAIXA_PRETA: BlackBox = {
+  versao: 'v2.1.861',
+  formato: 1,
+  sessao: 'a41c7e90-3b2d-4f6a-9c11-0e5d8b7a2f34',
+  aparelho: 'Android 14 · Aparelho A',
+  erroEm: '2026-11-30T12:12:18Z',
+  assinatura: 'rede:retrieveMultiple:403',
+  passos: [
+    { t: -312400, tipo: 'tela', rotulo: 'Abriu Meus serviços' },
+    { t: -41200, tipo: 'rede', rotulo: 'GET reservas do dia', detalhe: '200 · 388 ms · 6 itens' },
+    { t: -12400, tipo: 'toque', rotulo: 'Tocou no serviço do dia' },
+    { t: -12100, tipo: 'tela', rotulo: 'Abriu Detalhe do serviço' },
+    { t: -8300, tipo: 'estado', rotulo: 'Sem sinal de internet', detalhe: 'offline · 4G → nenhum' },
+    { t: -3100, tipo: 'toque', rotulo: 'Tocou Finalizar serviço' },
+    { t: -900, tipo: 'rede', rotulo: 'PATCH reserva', detalhe: '403 · 412 ms · 0 itens' },
+    { t: 0, tipo: 'erro', rotulo: 'Falha ao finalizar o serviço', detalhe: 'Sem permissão para gravar a reserva' },
+  ],
+  retrato: {
+    tela: 'detalhe-servico',
+    online: false,
+    motorista: { nome: 'M*** S***', cpf: '***.***.***-**', telefone: '(**) *****-****' },
+    servico: { placa: '***-****', status: 'Em andamento', passageiros: 2 },
+    fila: { pendentes: 1, ultimaTentativa: '2026-11-30T12:12:17Z' },
+  },
+}
+
+function BlackBoxShowcase() {
+  const [open, setOpen] = useQueryBandeira('caixapreta')
+  const [baixado, setBaixado] = useState('')
+  return (
+    <Section name="BlackBoxTimeline" summary="Visor da caixa-preta de um erro: os últimos passos do aparelho em ordem, com o tempo relativo ao erro (-12,4 s), ícone por tipo, o passo de erro em destaque, filtro por tipo e o retrato do estado (JSON já redigido) recolhível, com Baixar JSON. Ocupa a largura do contêiner: serve dentro de um Drawer. Dados fictícios.">
+      <Cluster gap="3">
+        <Button onClick={() => setOpen(true)}>Abrir em um Drawer</Button>
+        {baixado ? <span className="showcase__label">Baixou {baixado}</span> : null}
+      </Cluster>
+      <p className="showcase__label">Na página</p>
+      <div className="showcase__stage showcase__stage--wide showcase__stage--start">
+        <BlackBoxTimeline blackBox={CAIXA_PRETA} onDownload={(_, json) => setBaixado(`${(json.length / 1024).toFixed(1).replace('.', ',')} KB`)} />
+      </div>
+      <p className="showcase__label">Sem caixa-preta</p>
+      <div className="showcase__stage showcase__stage--wide">
+        <BlackBoxTimeline blackBox={null} />
+      </div>
+      <Drawer open={open} onClose={() => setOpen(false)} eyebrow="Erro" title="Falha ao finalizar o serviço">
+        <BlackBoxTimeline blackBox={CAIXA_PRETA} />
+      </Drawer>
+    </Section>
+  )
+}
+
 function DrawerShowcase() {
   const toast = useToast()
   const [open, setOpen] = useQueryBandeira('drawer')
@@ -1250,6 +1331,8 @@ export function ComponentsPage() {
         <GradeEditavelShowcase />
         <ListaLongaShowcase />
         <AgruparServidorShowcase />
+        <DayStripShowcase />
+        <BlackBoxShowcase />
         <DrawerShowcase />
         <SheetShowcase />
         <UploadShowcase />

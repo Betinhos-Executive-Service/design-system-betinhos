@@ -27,6 +27,14 @@ export {
   DeltaBadge, Sparkline, StatCard,
   type DeltaBadgeProps, type DeltaTone, type DeltaTrend, type SparklineProps, type StatCardProgress, type StatCardProps, type StatTone,
 } from './components/StatCard'
+export {
+  DAY_STRIP_STATE_LABELS, DayStrip, dayStripDateLabel, dayStripLabel,
+  type DayStripDay, type DayStripProps, type DayStripState,
+} from './components/DayStrip'
+export {
+  BLACK_BOX_TYPE_LABELS, BlackBoxTimeline, blackBoxFileName, blackBoxToJson, formatBlackBoxMoment, formatBlackBoxTime,
+  type BlackBox, type BlackBoxStep, type BlackBoxStepType, type BlackBoxTimelineProps,
+} from './components/BlackBoxTimeline'
 export { ProgressRing, type ProgressRingProps, type ProgressRingTone } from './components/ProgressRing'
 export { PageHeader, type PageHeaderProps } from './components/PageHeader'
 export { PageToolbar, pageToolbarClassName, type PageToolbarProps, type PageToolbarVariant } from './components/PageToolbar'
