@@ -1,5 +1,5 @@
 /* BlackBoxTimeline: visor da caixa-preta de um erro (cabeçalho, filtros, linha do tempo, retrato). Só tokens --bt-*. */
-.bt-bbx { display: grid; gap: var(--bt-space-3); min-width: 0; font-family: var(--bt-font-family-sans); color: var(--bt-color-text-primary); }
+.bt-bbx { container-type: inline-size; display: grid; gap: var(--bt-space-3); min-width: 0; font-family: var(--bt-font-family-sans); color: var(--bt-color-text-primary); }
 .bt-bbx__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--bt-space-3); }
 .bt-bbx__meta { display: flex; flex: 1 1 16rem; flex-wrap: wrap; gap: var(--bt-space-2) var(--bt-space-5); min-width: 0; margin: 0; }
 .bt-bbx__meta-item { min-width: 0; }
@@ -35,10 +35,12 @@
 .bt-bbx__snapshot { border: 1px solid var(--bt-color-border); border-radius: var(--bt-radius-md); background: var(--bt-color-surface); }
 .bt-bbx__snapshot > summary { padding: var(--bt-space-2) var(--bt-space-3); font-size: var(--bt-font-size-13); font-weight: var(--bt-font-weight-bold); cursor: pointer; }
 .bt-bbx__json { max-height: 320px; margin: 0; padding: var(--bt-space-3); overflow: auto; border-top: 1px solid var(--bt-color-border); background: var(--bt-color-surface-soft); font-family: var(--bt-font-family-mono); font-size: var(--bt-font-size-12); line-height: 1.5; tab-size: 2; white-space: pre; }
+.bt-bbx__notice { margin: 0; padding: var(--bt-space-2) var(--bt-space-3); border-top: 1px solid var(--bt-color-border); background: var(--bt-color-warning-soft); font-size: var(--bt-font-size-12); font-weight: var(--bt-font-weight-semibold); color: var(--bt-color-text-primary); }
+.bt-bbx__notice + .bt-bbx__json { border-top: 0; }
 .bt-bbx__none { margin: 0; padding: var(--bt-space-2) var(--bt-space-3) var(--bt-space-3); font-size: var(--bt-font-size-12); color: var(--bt-color-text-secondary); }
 
-/* Contêiner estreito (Drawer no celular): o tempo vai para cima do texto. */
-@media (max-width: 480px) {
+/* Contêiner estreito (Drawer): a regra segue a largura do componente, não a da janela. O selo desce para baixo do texto. */
+@container (max-width: 480px) {
   .bt-bbx__steps { --bt-bbx-time: 4.5rem; }
   .bt-bbx__step { grid-template-columns: var(--bt-bbx-time) var(--bt-bbx-dot) minmax(0, 1fr); }
   .bt-bbx__badge { grid-column: 3; justify-self: start; }

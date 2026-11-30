@@ -38,7 +38,8 @@ export function dayStripDateLabel(date: string): string {
   if (!match) return date
   const [, year, month, day] = match
   const instant = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)))
-  if (Number.isNaN(instant.getTime()) || instant.getUTCDate() !== Number(day)) return date
+  // Date.UTC rola o mês 13 para janeiro do ano seguinte: confere ano, mês e dia de volta.
+  if (Number.isNaN(instant.getTime()) || instant.getUTCFullYear() !== Number(year) || instant.getUTCMonth() !== Number(month) - 1 || instant.getUTCDate() !== Number(day)) return date
   const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'UTC' }).format(instant)
   return `${weekday}, ${day}/${month}/${year}`
 }

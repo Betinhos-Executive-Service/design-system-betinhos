@@ -58,6 +58,15 @@ it('sem legenda nem resumo por padrão', () => {
   expect(container.querySelector('.bt-daystrip__summary')).toBeNull()
 })
 
+it('mês ou dia fora do calendário volta o texto original', () => {
+  expect(dayStripDateLabel('2026-13-05')).toBe('2026-13-05') // o mês 13 rolava para janeiro do ano seguinte
+  expect(dayStripDateLabel('2026-00-10')).toBe('2026-00-10')
+  expect(dayStripDateLabel('2026-12-32')).toBe('2026-12-32')
+  expect(dayStripDateLabel('2026-12-31')).toBe('qui., 31/12/2026')
+  render(<DayStrip days={[{ date: '2026-13-05', state: 'used' }]} />)
+  expect(screen.getByRole('img', { name: '2026-13-05, usou' })).not.toBeNull()
+})
+
 it('data inválida volta o texto original', () => {
   expect(dayStripDateLabel('2026-02-31')).toBe('2026-02-31')
   expect(dayStripDateLabel('ontem')).toBe('ontem')

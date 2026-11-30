@@ -935,11 +935,11 @@ function diasFicticios(total: number, semDado = 0): DayStripDay[] {
 }
 
 function DayStripShowcase() {
-  const catorze = diasFicticios(14)
+  const catorze = diasFicticios(14, 2)
   const trinta = diasFicticios(30, 3)
   return (
-    <Section name="DayStrip" summary="Faixa de dias de uso: um quadradinho por dia (14 na tabela, 30 na gaveta). O estado não depende só da cor: usou é cheio, não usou é vazio, com erro é cheio com um ponto e sem dado é tracejado. Cada dia tem aria-label com data e estado.">
-      <p className="showcase__label">Compacto · 14 dias (célula de tabela)</p>
+    <Section name="DayStrip" summary="Faixa de dias de uso: um quadradinho por dia (14 na tabela, 30 na gaveta). O estado não depende só da cor: usou é cheio, não usou é vazio, com erro é cheio com um ponto e sem dado tem um traço no meio (tracejado no tamanho normal). Cada dia tem aria-label com data e estado.">
+      <p className="showcase__label">Compacto · 14 dias (célula de tabela), os 2 primeiros sem dado</p>
       <div className="showcase__stage showcase__stage--wide">
         <DayStrip days={catorze} size="compact" summary="11/14" />
       </div>
@@ -977,6 +977,13 @@ const CAIXA_PRETA: BlackBox = {
   },
 }
 
+/** Retrato fictício acima de 200 KB: a vitrine mostra o corte e o aviso. */
+const CAIXA_PRETA_GRANDE: BlackBox = {
+  ...CAIXA_PRETA,
+  passos: CAIXA_PRETA.passos.slice(-3),
+  retrato: { tela: 'detalhe-servico', fila: Array.from({ length: 4000 }, (_, i) => ({ id: i + 1, tipo: 'reserva', status: 'pendente', tentativas: i % 3 })) },
+}
+
 function BlackBoxShowcase() {
   const [open, setOpen] = useQueryBandeira('caixapreta')
   const [baixado, setBaixado] = useState('')
@@ -993,6 +1000,10 @@ function BlackBoxShowcase() {
       <p className="showcase__label">Sem caixa-preta</p>
       <div className="showcase__stage showcase__stage--wide">
         <BlackBoxTimeline blackBox={null} />
+      </div>
+      <p className="showcase__label">Retrato acima de 200 KB: aparece cortado, com aviso (abra "Retrato do estado"); o JSON baixado vem inteiro</p>
+      <div className="showcase__stage showcase__stage--wide showcase__stage--start">
+        <BlackBoxTimeline blackBox={CAIXA_PRETA_GRANDE} />
       </div>
       <Drawer open={open} onClose={() => setOpen(false)} eyebrow="Erro" title="Falha ao finalizar o serviço">
         <BlackBoxTimeline blackBox={CAIXA_PRETA} />
