@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  ERROR_LOG_TABLE, flushErrorLogQueue, installErrorLogger, logAppError, logDataverseFailure, pendingErrorLogs,
+  ERROR_LOG_TABLE, flushErrorLogQueue, installErrorLogger, logAppError, logAppErrorWithId, logDataverseFailure, pendingErrorLogs,
   redactSensitive, resetErrorLoggerForTests, sanitizeDataversePath, setErrorLogContext,
 } from './errorLogger'
 
@@ -61,6 +61,61 @@ afterEach(() => {
   uninstall = undefined
   vi.useRealTimers()
   vi.unstubAllGlobals()
+})
+
+const LOG_ID = 'aaaaaaaa-1111-2222-3333-bbbbbbbbbbbb'
+
+describe('logAppErrorWithId', () => {
+  it('Xrm: devolve { status, id } com o id que o createRecord informa, em minúsculas e sem chaves', async () => {
+    const createRecord = vi.fn(async () => ({ entityType: ERROR_LOG_TABLE, id: `{${LOG_ID.toUpperCase()}}` }))
+    const { xrm } = makeXrm(createRecord)
+    vi.stubGlobal('window', makeWindow(xrm))
+    uninstall = installErrorLogger({ appName: 'A', appVersion: 'v1' })
+    expect(await logAppErrorWithId(new Error('com id'))).toEqual({ status: 'sent', id: LOG_ID })
+    expect(pendingErrorLogs()).toBe(0)
+  })
+
+  it('fetch: lê o id do cabeçalho OData-EntityId e não o grava no corpo enviado', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        return new Response(null, { status: 204, headers: { 'OData-EntityId': `${CLIENT}/api/data/v9.2/new_appmotoristaslogs(${LOG_ID.toUpperCase()})` } })
+      }
+      return (systemUserFetch())(url, init)
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const target = makeWindow(undefined)
+    target.GetGlobalContext = () => ({ getClientUrl: () => CLIENT, userSettings: { userId: USER_ID, userName: 'R' } })
+    vi.stubGlobal('window', target)
+    uninstall = installErrorLogger({ appName: 'HTML', appVersion: 'v0.0.1' })
+    expect(await logAppErrorWithId(new Error('via fetch'))).toEqual({ status: 'sent', id: LOG_ID })
+    const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')!
+    expect(String((post[1] as RequestInit).body)).not.toContain(LOG_ID)
+  })
+
+  it('enviado sem informação de id: status sent e sem id', async () => {
+    vi.stubGlobal('window', makeWindow(makeXrm().xrm))
+    uninstall = installErrorLogger({ appName: 'A', appVersion: 'v1' })
+    expect(await logAppErrorWithId(new Error('sem id'))).toEqual({ status: 'sent' })
+  })
+
+  it('fila (queued) e modo mock (skipped) não têm id', async () => {
+    const createRecord = vi.fn().mockRejectedValue(new Error('503'))
+    vi.stubGlobal('window', makeWindow(makeXrm(createRecord).xrm))
+    uninstall = installErrorLogger({ appName: 'A', appVersion: 'v1' })
+    expect(await logAppErrorWithId(new Error('na fila'))).toEqual({ status: 'queued' })
+    uninstall(); uninstall = undefined
+    resetErrorLoggerForTests()
+    vi.stubGlobal('window', makeWindow(undefined))
+    uninstall = installErrorLogger({ appName: 'B', appVersion: 'v1' })
+    expect(await logAppErrorWithId(new Error('mock'))).toEqual({ status: 'skipped' })
+  })
+
+  it('logAppError continua devolvendo só o texto, mesmo quando há id', async () => {
+    const createRecord = vi.fn(async () => ({ id: LOG_ID }))
+    vi.stubGlobal('window', makeWindow(makeXrm(createRecord).xrm))
+    uninstall = installErrorLogger({ appName: 'A', appVersion: 'v1' })
+    expect(await logAppError(new Error('compat'))).toBe('sent')
+  })
 })
 
 describe('logAppError', () => {

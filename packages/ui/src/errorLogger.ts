@@ -48,6 +48,8 @@ export type ErrorLoggerOptions = {
 
 export type ErrorLogContext = { screen?: string; userEmail?: string }
 export type ErrorLogResult = 'sent' | 'queued' | 'skipped'
+/** Resultado de `logAppErrorWithId`: `id` é o GUID da linha criada, só quando `status` é 'sent' e o servidor o devolveu. */
+export type ErrorLogOutcome = { status: ErrorLogResult; id?: string }
 export type ErrorLogRecord = Record<string, string>
 
 type GlobalContextLike = {
@@ -58,6 +60,8 @@ type XrmLike = {
   Utility?: { getGlobalContext?: () => GlobalContextLike }
   WebApi?: { createRecord?: (entity: string, data: Record<string, unknown>) => Promise<unknown> }
 }
+// GUID da linha criada por registro enviado. Fica fora do registro para não ir no corpo do POST nem na fila persistida.
+const createdIds = new WeakMap<ErrorLogRecord, string>()
 type Runtime = { clientUrl: string; xrm: XrmLike | null; globalContext: GlobalContextLike }
 type UserInfo = { userId: string; userName: string; userEmail: string; userDomainName: string }
 type RuntimeWindow = Window & { Xrm?: XrmLike; GetGlobalContext?: () => GlobalContextLike; [GLOBAL_KEY]?: Installed }
@@ -345,11 +349,20 @@ export function pendingErrorLogs() {
   return readQueue().length
 }
 
-async function send(runtime: Runtime, record: ErrorLogRecord) {
+const GUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i
+
+/** Extrai o GUID de `.../new_appmotoristaslogs(guid)` (cabeçalho OData-EntityId) ou de um id já limpo. */
+function parseCreatedId(value: unknown) {
+  const match = GUID_PATTERN.exec(String(value ?? ''))
+  return match ? match[0].toLowerCase() : ''
+}
+
+/** Envia o registro e devolve o id da linha criada ('' quando o servidor não informou). */
+async function send(runtime: Runtime, record: ErrorLogRecord): Promise<string> {
   const createRecord = runtime.xrm?.WebApi?.createRecord
   if (typeof createRecord === 'function') {
-    await createRecord.call(runtime.xrm!.WebApi, ERROR_LOG_TABLE, record)
-    return
+    const created = await createRecord.call(runtime.xrm!.WebApi, ERROR_LOG_TABLE, record)
+    return parseCreatedId((created as { id?: unknown } | null | undefined)?.id)
   }
   const response = await fetch(`${runtime.clientUrl}/api/data/${API_VERSION}/${ERROR_LOG_ENTITY_SET}`, {
     method: 'POST',
@@ -359,6 +372,7 @@ async function send(runtime: Runtime, record: ErrorLogRecord) {
     body: JSON.stringify(record),
   })
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return parseCreatedId(response.headers?.get?.('OData-EntityId'))
 }
 
 /** Envia a fila em ordem, inclusive o que entrar durante o envio; para no primeiro erro (retry de 30 s ou evento online). */
@@ -369,7 +383,8 @@ export function flushErrorLogQueue(): Promise<void> {
   state.flushing = (async () => {
     for (let item = readQueue()[0]; item; item = readQueue()[0]) {
       try {
-        await send(runtime, item)
+        const id = await send(runtime, item)
+        if (id) createdIds.set(item, id)
         writeQueue(readQueue().filter((pending) => pending !== item))
         state.lastDeliveryError = ''
       } catch (error) {
@@ -398,24 +413,35 @@ function shouldSend(signature: string, now: number) {
 }
 
 /**
- * Registra um erro. Resolve com 'sent', 'queued' (ficou na fila para retry) ou 'skipped'
- * (modo mock, duplicado em 60 s ou limite de 30 por sessão). Nunca rejeita.
+ * Registra um erro e devolve também o id da linha criada. `id` só vem com status 'sent' (linha criada nesta chamada
+ * ou numa descarga da fila que a incluiu); 'queued' e 'skipped' não têm id. Nunca rejeita.
  */
-export async function logAppError(error: unknown, details: ErrorLogDetails = {}): Promise<ErrorLogResult> {
+export async function logAppErrorWithId(error: unknown, details: ErrorLogDetails = {}): Promise<ErrorLogOutcome> {
   try {
     const runtime = detectDataverseRuntime()
-    if (!runtime) return 'skipped'
+    if (!runtime) return { status: 'skipped' }
     const normalized = normalizeError(error)
-    if (!shouldSend(`${details.action || ''}|${normalized.message}`, Date.now())) return 'skipped'
+    if (!shouldSend(`${details.action || ''}|${normalized.message}`, Date.now())) return { status: 'skipped' }
     const now = new Date().toISOString()
     const user = await getUserInfo(runtime)
     const record = buildErrorLogRecord(error, details, { runtime, user, now })
     writeQueue([...readQueue(), record])
     await flushErrorLogQueue()
-    return readQueue().includes(record) ? 'queued' : 'sent'
+    if (readQueue().includes(record)) return { status: 'queued' }
+    const id = createdIds.get(record)
+    return id ? { status: 'sent', id } : { status: 'sent' }
   } catch {
-    return 'skipped'
+    return { status: 'skipped' }
   }
+}
+
+/**
+ * Registra um erro. Resolve com 'sent', 'queued' (ficou na fila para retry) ou 'skipped'
+ * (modo mock, duplicado em 60 s ou limite de 30 por sessão). Nunca rejeita.
+ * Para saber o id da linha criada, use `logAppErrorWithId` (este retorno em texto não muda).
+ */
+export async function logAppError(error: unknown, details: ErrorLogDetails = {}): Promise<ErrorLogResult> {
+  return (await logAppErrorWithId(error, details)).status
 }
 
 export type DataverseFailure = {

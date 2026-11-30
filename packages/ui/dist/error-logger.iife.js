@@ -1,4 +1,4 @@
-/* @betinhos-executive-service/ui 3.10.0 · error-logger. Gerado por scripts/build-error-logger.mjs; não edite. */
+/* @betinhos-executive-service/ui 3.11.0 · error-logger. Gerado por scripts/build-error-logger.mjs; não edite. */
 "use strict";
 var BetinhosErrorLogger = (() => {
   var __defProp = Object.defineProperty;
@@ -29,6 +29,7 @@ var BetinhosErrorLogger = (() => {
     flushErrorLogQueue: () => flushErrorLogQueue,
     installErrorLogger: () => installErrorLogger,
     logAppError: () => logAppError,
+    logAppErrorWithId: () => logAppErrorWithId,
     logDataverseFailure: () => logDataverseFailure,
     normalizeError: () => normalizeError,
     pendingErrorLogs: () => pendingErrorLogs,
@@ -81,6 +82,7 @@ var BetinhosErrorLogger = (() => {
     payload: 1e5,
     raw: 1e5
   };
+  var createdIds = /* @__PURE__ */ new WeakMap();
   var state = {
     options: null,
     context: { screen: "", userEmail: "" },
@@ -347,12 +349,17 @@ var BetinhosErrorLogger = (() => {
   function pendingErrorLogs() {
     return readQueue().length;
   }
+  var GUID_PATTERN = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+  function parseCreatedId(value) {
+    const match = GUID_PATTERN.exec(String(value != null ? value : ""));
+    return match ? match[0].toLowerCase() : "";
+  }
   async function send(runtime, record) {
-    var _a, _b;
+    var _a, _b, _c, _d;
     const createRecord = (_b = (_a = runtime.xrm) == null ? void 0 : _a.WebApi) == null ? void 0 : _b.createRecord;
     if (typeof createRecord === "function") {
-      await createRecord.call(runtime.xrm.WebApi, ERROR_LOG_TABLE, record);
-      return;
+      const created = await createRecord.call(runtime.xrm.WebApi, ERROR_LOG_TABLE, record);
+      return parseCreatedId(created == null ? void 0 : created.id);
     }
     const response = await fetch(`${runtime.clientUrl}/api/data/${API_VERSION}/${ERROR_LOG_ENTITY_SET}`, {
       method: "POST",
@@ -362,6 +369,7 @@ var BetinhosErrorLogger = (() => {
       body: JSON.stringify(record)
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return parseCreatedId((_d = (_c = response.headers) == null ? void 0 : _c.get) == null ? void 0 : _d.call(_c, "OData-EntityId"));
   }
   function flushErrorLogQueue() {
     if (state.flushing) return state.flushing;
@@ -370,7 +378,8 @@ var BetinhosErrorLogger = (() => {
     state.flushing = (async () => {
       for (let item = readQueue()[0]; item; item = readQueue()[0]) {
         try {
-          await send(runtime, item);
+          const id = await send(runtime, item);
+          if (id) createdIds.set(item, id);
           writeQueue(readQueue().filter((pending) => pending !== item));
           state.lastDeliveryError = "";
         } catch (error) {
@@ -395,21 +404,26 @@ var BetinhosErrorLogger = (() => {
     state.sentCount += 1;
     return true;
   }
-  async function logAppError(error, details = {}) {
+  async function logAppErrorWithId(error, details = {}) {
     try {
       const runtime = detectDataverseRuntime();
-      if (!runtime) return "skipped";
+      if (!runtime) return { status: "skipped" };
       const normalized = normalizeError(error);
-      if (!shouldSend(`${details.action || ""}|${normalized.message}`, Date.now())) return "skipped";
+      if (!shouldSend(`${details.action || ""}|${normalized.message}`, Date.now())) return { status: "skipped" };
       const now = (/* @__PURE__ */ new Date()).toISOString();
       const user = await getUserInfo(runtime);
       const record = buildErrorLogRecord(error, details, { runtime, user, now });
       writeQueue([...readQueue(), record]);
       await flushErrorLogQueue();
-      return readQueue().includes(record) ? "queued" : "sent";
+      if (readQueue().includes(record)) return { status: "queued" };
+      const id = createdIds.get(record);
+      return id ? { status: "sent", id } : { status: "sent" };
     } catch {
-      return "skipped";
+      return { status: "skipped" };
     }
+  }
+  async function logAppError(error, details = {}) {
+    return (await logAppErrorWithId(error, details)).status;
   }
   function logDataverseFailure(failure) {
     var _a, _b, _c, _d, _e, _f;
