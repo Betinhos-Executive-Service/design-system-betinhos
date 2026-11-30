@@ -1,0 +1,27 @@
+/* DayStrip: um quadradinho por dia. Estado por forma, não só por cor: cheio, vazio, cheio com ponto e vazio com traço (tracejado no tamanho padrão). Marcas e bordas em text-secondary: border-strong não chega a 3:1 contra o fundo claro. Só tokens --bt-*. */
+.bt-daystrip { display: grid; gap: var(--bt-space-2); min-width: 0; font-family: var(--bt-font-family-sans); }
+.bt-daystrip__row { display: flex; align-items: center; gap: var(--bt-space-2); min-width: 0; }
+.bt-daystrip__days { display: flex; flex: 1 1 auto; gap: var(--bt-space-0-5); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.bt-daystrip__item { display: flex; flex: 1 1 0; min-width: 0; }
+.bt-daystrip__summary { flex: 0 0 auto; font-size: var(--bt-font-size-12); font-variant-numeric: tabular-nums; color: var(--bt-color-text-secondary); white-space: nowrap; }
+
+.bt-daystrip__cell { position: relative; display: block; flex: 1 1 auto; box-sizing: border-box; height: 24px; border: 1px solid transparent; border-radius: var(--bt-radius-xs); }
+.bt-daystrip--default .bt-daystrip__item { max-width: 28px; }
+.bt-daystrip--compact .bt-daystrip__days { flex: 0 0 auto; gap: 2px; }
+.bt-daystrip--compact .bt-daystrip__item { flex: 0 0 6px; width: 6px; }
+.bt-daystrip--compact .bt-daystrip__cell { height: 14px; border-radius: 1px; }
+
+.bt-daystrip__cell--used { background-color: var(--bt-color-success); border-color: var(--bt-color-success); }
+.bt-daystrip__cell--unused { background-color: transparent; border-color: var(--bt-color-text-secondary); }
+.bt-daystrip__cell--error { background-color: var(--bt-color-danger); border-color: var(--bt-color-danger); }
+.bt-daystrip__cell--error::after { content: ''; position: absolute; inset: 0; margin: auto; width: 34%; max-width: 6px; aspect-ratio: 1; border-radius: var(--bt-radius-full); background-color: var(--bt-color-on-solid); }
+.bt-daystrip--compact .bt-daystrip__cell--error::after { width: 3px; }
+.bt-daystrip__cell--nodata { background-color: transparent; border-style: dashed; border-color: var(--bt-color-text-secondary); }
+.bt-daystrip__cell--nodata::after { content: ''; position: absolute; inset: 0; margin: auto; width: 50%; height: 2px; border-radius: var(--bt-radius-full); background-color: var(--bt-color-text-secondary); }
+/* Compacto: 6 px não comportam borda tracejada; fica só o traço central, que o separa do quadradinho vazio de "não usou". */
+.bt-daystrip--compact .bt-daystrip__cell--nodata { border-color: transparent; }
+.bt-daystrip--compact .bt-daystrip__cell--nodata::after { width: 4px; }
+
+.bt-daystrip__legend { display: flex; flex-wrap: wrap; gap: var(--bt-space-1) var(--bt-space-3); margin: 0; padding: 0; list-style: none; font-size: var(--bt-font-size-12); color: var(--bt-color-text-secondary); }
+.bt-daystrip__legend-item { display: inline-flex; align-items: center; gap: var(--bt-space-1-5); }
+.bt-daystrip__legend-item .bt-daystrip__cell { flex: 0 0 12px; width: 12px; height: 12px; }

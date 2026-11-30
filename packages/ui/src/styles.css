@@ -15,6 +15,8 @@
 @import './components/metric-card.css';
 @import './components/stat-card.css';
 @import './components/progress-ring.css';
+@import './components/day-strip.css';
+@import './components/black-box-timeline.css';
 @import './components/alert-card.css';
 @import './components/card-open.css';
 @import './components/date-tile.css';
