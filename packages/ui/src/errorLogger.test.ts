@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  ERROR_LOG_TABLE, flushErrorLogQueue, installErrorLogger, logAppError, logAppErrorWithId, logDataverseFailure, pendingErrorLogs,
+  detectDataverseRuntime, ERROR_LOG_TABLE, flushErrorLogQueue, installErrorLogger, logAppError, logAppErrorWithId, logDataverseFailure, pendingErrorLogs,
   redactSensitive, resetErrorLoggerForTests, sanitizeDataversePath, setErrorLogContext,
 } from './errorLogger'
 
@@ -19,12 +19,14 @@ function fakeStorage() {
   }
 }
 
-function makeWindow(xrm?: unknown): FakeWindow {
+const LOCALHOST = 'http://localhost:5173/'
+
+function makeWindow(xrm?: unknown, href = 'https://org.crm2.dynamics.com/WebResources/tela.html?data=secreto'): FakeWindow {
   const target = new EventTarget() as FakeWindow
   Object.assign(target, {
     Xrm: xrm,
     parent: target,
-    location: { href: 'https://org.crm2.dynamics.com/WebResources/tela.html?data=secreto' },
+    location: { href },
     document: { referrer: '', visibilityState: 'visible' },
     navigator: { userAgent: 'vitest', language: 'pt-BR', platform: 'node', onLine: true },
     innerWidth: 390, innerHeight: 844, devicePixelRatio: 3,
@@ -105,7 +107,7 @@ describe('logAppErrorWithId', () => {
     expect(await logAppErrorWithId(new Error('na fila'))).toEqual({ status: 'queued' })
     uninstall(); uninstall = undefined
     resetErrorLoggerForTests()
-    vi.stubGlobal('window', makeWindow(undefined))
+    vi.stubGlobal('window', makeWindow(undefined, LOCALHOST))
     uninstall = installErrorLogger({ appName: 'B', appVersion: 'v1' })
     expect(await logAppErrorWithId(new Error('mock'))).toEqual({ status: 'skipped' })
   })
@@ -186,11 +188,53 @@ describe('logAppError', () => {
   })
 
   it('modo mock (sem contexto Dataverse) não grava nem enfileira', async () => {
-    vi.stubGlobal('window', makeWindow(undefined))
+    vi.stubGlobal('window', makeWindow(undefined, LOCALHOST))
     uninstall = installErrorLogger({ appName: 'A', appVersion: 'v1' })
     expect(await logAppError(new Error('mock'))).toBe('skipped')
     expect(fetch).not.toHaveBeenCalled()
     expect(storage.data.size).toBe(0)
+  })
+
+  it('web resource pela URL direta (PWA, sem Xrm): grava pela origem com WhoAmI', async () => {
+    const fetchMock = systemUserFetch()
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('window', makeWindow(undefined, `${CLIENT}/WebResources/new_app-motoristas-v2?x=1`))
+    uninstall = installErrorLogger({ appName: 'PWA', appVersion: 'v1' })
+    expect(await logAppError(new Error('sem xrm'))).toBe('sent')
+    const urls = fetchMock.mock.calls.map(([url]) => String(url))
+    expect(urls).toContain(`${CLIENT}/api/data/v9.2/WhoAmI`)
+    const post = fetchMock.mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === 'POST')!
+    expect(post[0]).toBe(`${CLIENT}/api/data/v9.2/new_appmotoristaslogs`)
+    expect((post[1] as RequestInit).credentials).toBe('include')
+    expect(detectDataverseRuntime()?.clientUrl).toBe(CLIENT)
+  })
+
+  it('caminho do model-driven com prefixo de cache e minúsculas também é web resource', () => {
+    vi.stubGlobal('window', makeWindow(undefined, `${CLIENT}/%7B638999%7D/webresources/new_tela.html`))
+    expect(detectDataverseRuntime()?.clientUrl).toBe(CLIENT)
+  })
+
+  it('WhoAmI sem resposta (offline) não fixa usuário vazio: o próximo log busca de novo', async () => {
+    let online = false
+    const ok = systemUserFetch()
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => (online ? ok(url, init) : Promise.reject(new TypeError('offline'))))
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('window', makeWindow(undefined, `${CLIENT}/WebResources/new_app-motoristas-v2`))
+    uninstall = installErrorLogger({ appName: 'PWA', appVersion: 'v1' })
+    expect(await logAppError(new Error('offline'))).toBe('queued')
+    online = true
+    await logAppError(new Error('online'))
+    const bodies = fetchMock.mock.calls
+      .filter(([, init]) => init?.method === 'POST')
+      .map(([, init]) => JSON.parse(String(init!.body)) as Record<string, string>)
+    expect(bodies.find((body) => body.new_message === 'online')?.new_userid).toBe(USER_ID)
+  })
+
+  it('origem fora do Dataverse ou fora de /WebResources/ continua modo mock', () => {
+    for (const href of ['https://exemplo.com/WebResources/tela.html', 'https://org.crm2.dynamics.com/main.aspx', 'http://org.crm2.dynamics.com/WebResources/a.html', LOCALHOST]) {
+      vi.stubGlobal('window', makeWindow(undefined, href))
+      expect(detectDataverseRuntime()).toBeNull()
+    }
   })
 
   it('dedupe de 60 s por ação + mensagem e limite de 30 por sessão', async () => {
