@@ -212,6 +212,32 @@ export const FIT_MIN_PX = 72
 /** Largura mínima da coluna com `fit`, tirada da largura dela na visão. */
 export const fitMinimum = (width: number) => Math.min(width, Math.max(FIT_MIN_PX, Math.round(width * FIT_MIN_RATIO)))
 
+/** Espelho em JS da trilha `fit` de `viewLayout`: largura desenhada das colunas que encolhem, com `room` px para todas elas. */
+export function fitWidths(widths: number[], room: number) {
+  const byRatio = [...widths].sort((x, y) => fitMinimum(x) / x - fitMinimum(y) / y)
+  let flexWidth = 0
+  let floor = byRatio.reduce((sum, w) => sum + fitMinimum(w), 0)
+  let factor = Infinity
+  for (const w of byRatio) {
+    flexWidth += w
+    floor -= fitMinimum(w)
+    factor = Math.min(factor, (room - floor) / flexWidth)
+  }
+  return widths.map((w) => Math.max(fitMinimum(w), Math.min(w, w * factor)))
+}
+
+/** Largura da visão que faz a coluna `index` sair desenhada com `drawn` px (ou o mais perto disso), dadas as outras e o espaço. */
+export function fitWidthFor(widths: number[], index: number, room: number, drawn: number) {
+  let low = MIN_COLUMN_WIDTH
+  let high = MAX_COLUMN_WIDTH
+  while (low < high) {
+    const mid = (low + high) >> 1
+    if (fitWidths(widths.map((w, i) => (i === index ? mid : w)), room)[index] >= drawn - 0.5) high = mid
+    else low = mid + 1
+  }
+  return low
+}
+
 /** Colunas do código mais as adicionadas pelo usuário na visão (`x:`), com o rótulo guardado na visão. */
 export function withExtraColumns<Row>(columns: TableColumn<Row>[], config: ViewConfig, cell: (row: Row, key: string) => ReactNode): TableColumn<Row>[] {
   const known = new Set(columns.map((c) => c.key))
@@ -596,7 +622,8 @@ function StickyScrollbar({ scroll }: { scroll: RefObject<HTMLDivElement | null> 
 }
 
 const COLUMN_MIME = 'text/x-bt-column'
-type Resize = { key: string; pointerId: number; startX: number; startWidth: number; width: number; frame: number; moved: boolean; handle: HTMLElement; done: () => void }
+/** `startWidth`: largura desenhada ao apertar. `from`: valor de `width` que significa "não mudou". `solve`: só com `fit` (ver `fitSolver`). */
+type Resize = { key: string; pointerId: number; startX: number; startWidth: number; from: number; width: number; solve: ((drawn: number) => number) | null; frame: number; moved: boolean; handle: HTMLElement; done: () => void }
 /** Cabeçalho e linhas montadas, irmãos na área da tabela: as caixas que usam as trilhas. */
 const TRACKED = ':scope > .bt-table__head, :scope > .bt-table__row'
 
@@ -675,6 +702,25 @@ function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom,
     const value = parseFloat(getComputedStyle(head).gridTemplateColumns.split(' ')[index + (lead ? 1 : 0)] ?? '')
     return Number.isFinite(value) && value > 0 ? Math.round(value) : width
   }
+  // Com `fit` a largura da visão é o teto e a coluna sai desenhada menor. Quem redimensiona escolhe a largura desenhada:
+  // gravar essa largura direto fazia a coluna encolher de novo (arrastar para a direita podia estreitá-la). O espaço das
+  // colunas que encolhem sai das trilhas que o cabeçalho resolveu: a soma delas, mais a sobra da última trilha, menos o
+  // que passa da borda. Devolve a largura da visão que desenha a coluna com os px pedidos; sem `fit` ou sem layout, null.
+  const fitSolver = (key: string) => {
+    const head = headRef.current
+    const { placed, view } = latest.current
+    if (!head || !view.fit || view.fluid) return null
+    const offset = lead ? 1 : 0
+    const tracks = getComputedStyle(head).gridTemplateColumns.split(' ').map(parseFloat)
+    const shrinking = placed.flatMap((p, i) => (!p.pin && p.width >= FIT_FROM ? [{ key: p.column.key, width: p.width, drawn: tracks[i + offset] }] : []))
+    const index = shrinking.findIndex((s) => s.key === key)
+    const scroller = head.closest('.bt-table__scroll')
+    const spare = Math.max(0, tracks[placed.length + offset] - (chevron ? 24 : 0)) - (scroller ? scroller.scrollWidth - scroller.clientWidth : 0)
+    const room = shrinking.reduce((sum, s) => sum + s.drawn, 0) + spare
+    if (index < 0 || !Number.isFinite(room)) return null
+    const widths = shrinking.map((s) => s.width)
+    return (drawn: number) => fitWidthFor(widths, index, room, drawn)
+  }
   // Arraste de largura: a trilha vai em linha no cabeçalho e nas linhas montadas, um quadro por vez, sem renderizar a
   // tabela; a visão (e quem a grava) só muda ao soltar. Esc devolve a largura de antes. As variáveis `--bt-table-*` são
   // herdadas: trocá-las a cada quadro recalculava o estilo de todas as células (60 ms por movimento com 100 linhas),
@@ -735,12 +781,15 @@ function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom,
     handle.dataset.active = ''
     const done = () => { window.removeEventListener('keydown', esc, true); mounted.disconnect(); document.documentElement.classList.remove('bt-resizing'); delete handle.dataset.active }
     const startWidth = drawnWidth(key, width)
-    resize.current = { key, pointerId, startX: event.clientX, startWidth, width: startWidth, frame: 0, moved: false, handle, done }
+    const solve = fitSolver(key)
+    const from = solve ? width : startWidth
+    resize.current = { key, pointerId, startX: event.clientX, startWidth, from, width: from, solve, frame: 0, moved: false, handle, done }
   }
   function onResizePointerMove(event: PointerEvent<HTMLElement>) {
     const state = resize.current
     if (!state || state.pointerId !== event.pointerId) return
-    state.width = Math.round(Math.min(Math.max(state.startWidth + event.clientX - state.startX, MIN_COLUMN_WIDTH), MAX_COLUMN_WIDTH))
+    const drawn = state.startWidth + event.clientX - state.startX
+    state.width = drawn === state.startWidth ? state.from : Math.round(Math.min(Math.max(state.solve ? state.solve(drawn) : drawn, MIN_COLUMN_WIDTH), MAX_COLUMN_WIDTH))
     state.moved = true
     schedulePaint()
   }
@@ -754,7 +803,7 @@ function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom,
     suppressClick.current = true
     window.setTimeout(() => { suppressClick.current = false }, 0)
     const config = latest.current.view.config
-    const changed = commit && state.width !== state.startWidth
+    const changed = commit && state.width !== state.from
     // As variáveis ficam iguais ao que o React vai renderizar (a largura nova ou, sem mudança, a da visão atual) e o
     // estilo em linha sai: todas as linhas voltam a ler a variável.
     paint(changed ? resizeColumn(config, state.key, state.width) : config, false)
@@ -765,7 +814,9 @@ function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom,
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
     event.preventDefault()
     event.stopPropagation()
-    update((config) => resizeColumn(config, key, drawnWidth(key, width) + (event.key === 'ArrowRight' ? RESIZE_STEP : -RESIZE_STEP)))
+    const drawn = drawnWidth(key, width) + (event.key === 'ArrowRight' ? RESIZE_STEP : -RESIZE_STEP)
+    const next = fitSolver(key)?.(drawn) ?? drawn
+    update((config) => resizeColumn(config, key, next))
   }
   function onCellKeyDown(event: KeyboardEvent<HTMLElement>, key: string) {
     if (!event.altKey || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || key === first) return
