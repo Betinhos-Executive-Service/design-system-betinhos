@@ -13,9 +13,9 @@ const columns: TableColumn<Row>[] = [
 ]
 const defs = tableViewColumns(columns)
 
-function Harness({ spy }: { spy: (c: ViewConfig) => void }) {
+function Harness({ spy, fit }: { spy: (c: ViewConfig) => void; fit?: boolean }) {
   const [config, setConfig] = useState(defaultConfig(defs))
-  return <Table columns={columns} rows={rows} rowKey={(r) => r.id} view={{ config, onChange: (fn) => setConfig((c) => { const next = fn(c); spy(next); return next }) }} />
+  return <Table columns={columns} rows={rows} rowKey={(r) => r.id} view={{ config, fit, onChange: (fn) => setConfig((c) => { const next = fn(c); spy(next); return next }) }} />
 }
 const handle = () => screen.getByRole('separator', { name: 'Largura de Status' })
 const table = () => handle().closest<HTMLElement>('.bt-table')!
@@ -90,4 +90,17 @@ it('linha montada no meio do arraste recebe a trilha no quadro seguinte', async 
   fireEvent.pointerUp(handle(), { pointerId: 1, clientX: 540 })
   expect(inline(late)).toBe('')
   late.remove()
+})
+
+it('com fit, as linhas recebem a trilha que o cabeçalho resolveu em px', () => {
+  render(<Harness spy={vi.fn()} fit />)
+  const head = handle().closest<HTMLElement>('.bt-table__head')!
+  const real = globalThis.getComputedStyle
+  vi.stubGlobal('getComputedStyle', (el: Element, pseudo?: string | null) => el === head ? { gridTemplateColumns: '210.5px 133px 40px' } : real(el, pseudo))
+  fireEvent.pointerDown(handle(), { button: 0, pointerId: 1, clientX: 500 })
+  fireEvent.pointerMove(handle(), { pointerId: 1, clientX: 540 })
+  frame()
+  for (const el of tracked()) if (el !== head) expect(inline(el)).toBe('210.5px 133px 40px')
+  fireEvent.pointerUp(handle(), { pointerId: 1, clientX: 540 })
+  for (const el of tracked()) expect(inline(el)).toBe('')
 })

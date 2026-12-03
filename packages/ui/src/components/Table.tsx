@@ -601,7 +601,7 @@ type Resize = { key: string; pointerId: number; startX: number; startWidth: numb
 const TRACKED = ':scope > .bt-table__head, :scope > .bt-table__row'
 
 /** Cabeçalho com visão: o título abre o menu (ordenar, filtrar, ocultar), arrastar reordena, alça de largura e atalhos de teclado, com anúncio em `aria-live`. */
-function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom, lead, layoutFor }: { placed: Placed<Row>[]; defs: ViewColumnDef[]; view: TableView; chevron: boolean; cellClass: (column: TableColumn<Row>, index: number) => string; quick?: TableQuickFilters; pinRoom: number; lead?: ReactNode; layoutFor: (config: ViewConfig) => { template: string; minWidth: string | null } }) {
+function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom, lead, layoutFor }: { placed: Placed<Row>[]; defs: ViewColumnDef[]; view: TableView; chevron: boolean; cellClass: (column: TableColumn<Row>, index: number) => string; quick?: TableQuickFilters; pinRoom: number; lead?: ReactNode; layoutFor: (config: ViewConfig) => { template: string; minWidth: string | null; fitting: boolean } }) {
   const headRef = useRef<HTMLDivElement>(null)
   const resize = useRef<Resize | null>(null)
   const suppressClick = useRef(false)
@@ -683,11 +683,16 @@ function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom,
     const head = headRef.current
     const table = head?.closest<HTMLElement>('.bt-table')
     if (!head?.parentElement || !table) return
-    const { template, minWidth } = latest.current.layoutFor(config)
+    const { template, minWidth, fitting } = latest.current.layoutFor(config)
     const tracked = head.parentElement.querySelectorAll<HTMLElement>(TRACKED)
     if (dragging) {
+      // Com `fit` a trilha é um `min()`/`calc()` longo em `cqw`, caro de resolver linha a linha: o cabeçalho resolve uma
+      // vez e as linhas (mesma largura, recuo e espaço) recebem o resultado em px.
+      head.style.setProperty('grid-template-columns', template)
+      const resolved = fitting ? getComputedStyle(head).gridTemplateColumns : ''
+      const rowTemplate = /^[\d.]+px( [\d.]+px)*$/.test(resolved) ? resolved : template
       tracked.forEach((el) => {
-        el.style.setProperty('grid-template-columns', template)
+        if (el !== head) el.style.setProperty('grid-template-columns', rowTemplate)
         if (minWidth) el.style.setProperty('min-width', minWidth)
       })
       return
