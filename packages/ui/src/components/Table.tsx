@@ -636,8 +636,8 @@ function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom,
   }
 
   // Estado mais recente para o arraste de largura, que ouve eventos fora do ciclo do React.
-  const latest = useRef({ placed, view })
-  latest.current = { placed, view }
+  const latest = useRef({ placed, view, layoutFor })
+  latest.current = { placed, view, layoutFor }
 
   function onCellDragStart(event: DragEvent<HTMLElement>, key: string) {
     if (resize.current || (event.target as HTMLElement).closest('.bt-table__resize')) { event.preventDefault(); return }
@@ -683,7 +683,7 @@ function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom,
     const head = headRef.current
     const table = head?.closest<HTMLElement>('.bt-table')
     if (!head?.parentElement || !table) return
-    const { template, minWidth } = layoutFor(config)
+    const { template, minWidth } = latest.current.layoutFor(config)
     const tracked = head.parentElement.querySelectorAll<HTMLElement>(TRACKED)
     if (dragging) {
       tracked.forEach((el) => {
