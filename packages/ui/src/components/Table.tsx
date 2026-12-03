@@ -596,10 +596,12 @@ function StickyScrollbar({ scroll }: { scroll: RefObject<HTMLDivElement | null> 
 }
 
 const COLUMN_MIME = 'text/x-bt-column'
-type Resize = { key: string; pointerId: number; startX: number; startWidth: number; width: number; frame: number; handle: HTMLElement; done: () => void }
+type Resize = { key: string; pointerId: number; startX: number; startWidth: number; width: number; frame: number; moved: boolean; handle: HTMLElement; done: () => void }
+/** Cabeçalho e linhas montadas, irmãos na área da tabela: as caixas que usam as trilhas. */
+const TRACKED = ':scope > .bt-table__head, :scope > .bt-table__row'
 
 /** Cabeçalho com visão: o título abre o menu (ordenar, filtrar, ocultar), arrastar reordena, alça de largura e atalhos de teclado, com anúncio em `aria-live`. */
-function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom, lead, layoutFor }: { placed: Placed<Row>[]; defs: ViewColumnDef[]; view: TableView; chevron: boolean; cellClass: (column: TableColumn<Row>, index: number) => string; quick?: TableQuickFilters; pinRoom: number; lead?: ReactNode; layoutFor: (config: ViewConfig) => { template: string; minWidth: string | null } }) {
+function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom, lead, layoutFor }: { placed: Placed<Row>[]; defs: ViewColumnDef[]; view: TableView; chevron: boolean; cellClass: (column: TableColumn<Row>, index: number) => string; quick?: TableQuickFilters; pinRoom: number; lead?: ReactNode; layoutFor: (config: ViewConfig) => { template: string; minWidth: string | null; fitting: boolean } }) {
   const headRef = useRef<HTMLDivElement>(null)
   const resize = useRef<Resize | null>(null)
   const suppressClick = useRef(false)
@@ -634,8 +636,8 @@ function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom,
   }
 
   // Estado mais recente para o arraste de largura, que ouve eventos fora do ciclo do React.
-  const latest = useRef({ placed, view })
-  latest.current = { placed, view }
+  const latest = useRef({ placed, view, layoutFor })
+  latest.current = { placed, view, layoutFor }
 
   function onCellDragStart(event: DragEvent<HTMLElement>, key: string) {
     if (resize.current || (event.target as HTMLElement).closest('.bt-table__resize')) { event.preventDefault(); return }
@@ -673,15 +675,43 @@ function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom,
     const value = parseFloat(getComputedStyle(head).gridTemplateColumns.split(' ')[index + (lead ? 1 : 0)] ?? '')
     return Number.isFinite(value) && value > 0 ? Math.round(value) : width
   }
-  // Arraste de largura: a trilha muda direto no estilo da tabela, um quadro por vez, sem renderizar cabeçalho nem
-  // linhas; a visão (e quem a grava) só muda ao soltar. Esc devolve a largura de antes.
-  const paint = (config: ViewConfig) => {
-    const table = headRef.current?.closest<HTMLElement>('.bt-table')
-    if (!table) return
-    const { template, minWidth } = layoutFor(config)
+  // Arraste de largura: a trilha vai em linha no cabeçalho e nas linhas montadas, um quadro por vez, sem renderizar a
+  // tabela; a visão (e quem a grava) só muda ao soltar. Esc devolve a largura de antes. As variáveis `--bt-table-*` são
+  // herdadas: trocá-las a cada quadro recalculava o estilo de todas as células (60 ms por movimento com 100 linhas),
+  // enquanto `grid-template-columns` em linha só refaz as caixas das linhas. Por isso as variáveis só mudam ao soltar.
+  const paint = (config: ViewConfig, dragging: boolean) => {
+    const head = headRef.current
+    const table = head?.closest<HTMLElement>('.bt-table')
+    if (!head?.parentElement || !table) return
+    const { template, minWidth, fitting } = latest.current.layoutFor(config)
+    const tracked = head.parentElement.querySelectorAll<HTMLElement>(TRACKED)
+    if (dragging) {
+      // Com `fit` a trilha é um `min()`/`calc()` longo em `cqw`, caro de resolver linha a linha: o cabeçalho resolve uma
+      // vez e as linhas (mesma largura, recuo e espaço) recebem o resultado em px.
+      head.style.setProperty('grid-template-columns', template)
+      const resolved = fitting ? getComputedStyle(head).gridTemplateColumns : ''
+      const rowTemplate = /^[\d.]+px( [\d.]+px)*$/.test(resolved) ? resolved : template
+      tracked.forEach((el) => {
+        if (el !== head) el.style.setProperty('grid-template-columns', rowTemplate)
+        if (minWidth) el.style.setProperty('min-width', minWidth)
+      })
+      return
+    }
     table.style.setProperty('--bt-table-columns', template)
     table.style.setProperty('--bt-table-columns-compact', template)
     if (minWidth) table.style.setProperty('--bt-table-min-width', minWidth)
+    tracked.forEach((el) => {
+      el.style.removeProperty('grid-template-columns')
+      el.style.removeProperty('min-width')
+    })
+  }
+  const schedulePaint = () => {
+    const state = resize.current
+    if (!state || !state.moved || state.frame) return
+    state.frame = requestAnimationFrame(() => {
+      state.frame = 0
+      paint(resizeColumn(latest.current.view.config, state.key, state.width), true)
+    })
   }
   function onResizePointerDown(event: PointerEvent<HTMLElement>, key: string, width: number) {
     if (event.button !== 0) return
@@ -696,22 +726,23 @@ function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom,
       e.stopPropagation()
       finishResize(pointerId, false)
     }
+    // Linha que a rolagem virtual monta no meio do arraste nasce na largura antiga: pede outro quadro.
+    const mounted = new MutationObserver(schedulePaint)
+    const area = headRef.current?.parentElement
+    if (area) mounted.observe(area, { childList: true })
     window.addEventListener('keydown', esc, true)
     document.documentElement.classList.add('bt-resizing')
     handle.dataset.active = ''
-    const done = () => { window.removeEventListener('keydown', esc, true); document.documentElement.classList.remove('bt-resizing'); delete handle.dataset.active }
+    const done = () => { window.removeEventListener('keydown', esc, true); mounted.disconnect(); document.documentElement.classList.remove('bt-resizing'); delete handle.dataset.active }
     const startWidth = drawnWidth(key, width)
-    resize.current = { key, pointerId, startX: event.clientX, startWidth, width: startWidth, frame: 0, handle, done }
+    resize.current = { key, pointerId, startX: event.clientX, startWidth, width: startWidth, frame: 0, moved: false, handle, done }
   }
   function onResizePointerMove(event: PointerEvent<HTMLElement>) {
     const state = resize.current
     if (!state || state.pointerId !== event.pointerId) return
     state.width = Math.round(Math.min(Math.max(state.startWidth + event.clientX - state.startX, MIN_COLUMN_WIDTH), MAX_COLUMN_WIDTH))
-    if (state.frame) return
-    state.frame = requestAnimationFrame(() => {
-      state.frame = 0
-      paint(resizeColumn(latest.current.view.config, state.key, state.width))
-    })
+    state.moved = true
+    schedulePaint()
   }
   function finishResize(pointerId: number, commit: boolean) {
     const state = resize.current
@@ -724,8 +755,9 @@ function ViewHead<Row>({ placed, defs, view, chevron, cellClass, quick, pinRoom,
     window.setTimeout(() => { suppressClick.current = false }, 0)
     const config = latest.current.view.config
     const changed = commit && state.width !== state.startWidth
-    // O estilo fica igual ao que o React vai renderizar: o da largura nova ou, sem mudança, o da visão atual.
-    paint(changed ? resizeColumn(config, state.key, state.width) : config)
+    // As variáveis ficam iguais ao que o React vai renderizar (a largura nova ou, sem mudança, a da visão atual) e o
+    // estilo em linha sai: todas as linhas voltam a ler a variável.
+    paint(changed ? resizeColumn(config, state.key, state.width) : config, false)
     if (changed) update((current) => resizeColumn(current, state.key, state.width))
   }
   const onResizePointerUp = (event: PointerEvent<HTMLElement>) => finishResize(event.pointerId, true)

@@ -47,6 +47,11 @@ A seção "Lista que rola com a página" usa `view.fit`, `stickyScrollbar` e `lo
 22. `Date` e ISO com `Z`/`±hh:mm` viram o dia em America/Sao_Paulo (01:30Z de 11/11 é 10/11; 01/11 02:00Z é 31/10 e conta em "este mês" de outubro). Só dia e hora sem fuso mantêm o dia escrito.
 23. Número: "diferente de" inclui vazios e valores não numéricos; "igual a", "maior que" e "entre" os excluem.
 
+### Arraste da largura de coluna (§10.9, 3.11.2)
+`TableResize.test.tsx` cobre o estilo durante e depois do arraste.
+24. Segure a alça `.bt-table__resize` de uma coluna e mova: durante o arraste `.bt-table__head` e cada `.bt-table__row` têm `grid-template-columns` em linha e `--bt-table-columns` da `.bt-table` não muda (com `fit`, o cabeçalho tem a trilha `max(...)` e as linhas só valores em px); cabeçalho e células seguem alinhados (diferença de 0 px em `getBoundingClientRect`).
+25. Ao soltar, o estilo em linha sai de todas as linhas, `--bt-table-columns` tem a largura nova e `aria-valuenow` da alça bate. Esc no meio devolve a largura de antes, sem estilo em linha.
+
 ## Casos de borda
 - Coluna `x:` removida (✕) leva junto a ordenação por ela; campo já visível não pode ser adicionado de novo; relações só até 3 níveis.
 - Coluna sem campo em `quickFilters.fields` (ou `advancedOnly`) não mostra "Filtrar por…".
