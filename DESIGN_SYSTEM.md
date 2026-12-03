@@ -1755,7 +1755,7 @@ O padrão de mercado não é apenas um PDF de marca. É um produto versionado: t
 
 ### 3.11.2 — 03/12/2026
 
-- `Table` com visão: o arraste da largura de coluna escreve a trilha em linha (`grid-template-columns`) no cabeçalho e nas linhas montadas, em vez de trocar `--bt-table-columns` na tabela a cada quadro. A variável é herdada e fazia o navegador recalcular o estilo de todas as células (60 ms por movimento com 100 linhas de 11 colunas, medido em build de produção); ela só muda ao soltar, quando o estilo em linha sai. Linha que a rolagem virtual monta no meio do arraste recebe a trilha no quadro seguinte. Soltar, Esc, teclado e duplo clique não mudam.
+- `Table` com visão: o arraste da largura de coluna escreve a trilha em linha (`grid-template-columns`) no cabeçalho e nas linhas montadas, em vez de trocar `--bt-table-columns` na tabela a cada quadro. A variável é herdada e fazia o navegador recalcular o estilo de todas as células (60 ms por movimento com 100 linhas de 11 colunas, medido em build de produção); ela só muda ao soltar, quando o estilo em linha sai. Com `fit` a trilha é um `min()`/`calc()` longo em `cqw`, caro de resolver linha a linha: o cabeçalho resolve uma vez e as linhas recebem o resultado em px. Na vitrine (build de produção, 100 linhas): lista `fit` de 30,7 para 10,0 ms por movimento; tabela sem `fit` de 10,8 para 6,0 ms. Linha que a rolagem virtual monta no meio do arraste recebe a trilha no quadro seguinte. Soltar, Esc, teclado e duplo clique não mudam.
 
 ### 3.11.1 — 30/11/2026
 

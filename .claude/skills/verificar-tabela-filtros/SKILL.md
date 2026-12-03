@@ -49,7 +49,7 @@ A seção "Lista que rola com a página" usa `view.fit`, `stickyScrollbar` e `lo
 
 ### Arraste da largura de coluna (§10.9, 3.11.2)
 `TableResize.test.tsx` cobre o estilo durante e depois do arraste.
-24. Segure a alça `.bt-table__resize` de uma coluna e mova: durante o arraste `.bt-table__head` e cada `.bt-table__row` têm `grid-template-columns` em linha e `--bt-table-columns` da `.bt-table` não muda; cabeçalho e células seguem alinhados (diferença de 0 px em `getBoundingClientRect`).
+24. Segure a alça `.bt-table__resize` de uma coluna e mova: durante o arraste `.bt-table__head` e cada `.bt-table__row` têm `grid-template-columns` em linha e `--bt-table-columns` da `.bt-table` não muda (com `fit`, o cabeçalho tem a trilha `max(...)` e as linhas só valores em px); cabeçalho e células seguem alinhados (diferença de 0 px em `getBoundingClientRect`).
 25. Ao soltar, o estilo em linha sai de todas as linhas, `--bt-table-columns` tem a largura nova e `aria-valuenow` da alça bate. Esc no meio devolve a largura de antes, sem estilo em linha.
 
 ## Casos de borda
