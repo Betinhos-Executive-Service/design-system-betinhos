@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { defaultConfig, type ViewConfig } from '../tableView/config'
-import { Table, tableViewColumns, type TableColumn } from './Table'
+import { Table, fitWidths, tableViewColumns, viewLayout, type TableColumn } from './Table'
 
 type Row = { id: string; nome: string; status: string }
 const rows: Row[] = [{ id: '1', nome: 'Ana', status: 'Ativo' }]
@@ -90,6 +90,23 @@ it('linha montada no meio do arraste recebe a trilha no quadro seguinte', async 
   fireEvent.pointerUp(handle(), { pointerId: 1, clientX: 540 })
   expect(inline(late)).toBe('')
   late.remove()
+})
+
+it('com fit, arrastar para a direita grava uma largura que desenha a coluna mais larga', () => {
+  const spy = vi.fn()
+  render(<Harness spy={spy} fit />)
+  const head = handle().closest<HTMLElement>('.bt-table__head')!
+  const real = globalThis.getComputedStyle
+  // Status (100 na visão) desenhada com 80: as duas colunas encolhidas, sem sobra na última trilha.
+  vi.stubGlobal('getComputedStyle', (el: Element, pseudo?: string | null) => el === head ? { gridTemplateColumns: '200px 80px 0px' } : real(el, pseudo))
+  fireEvent.pointerDown(handle(), { button: 0, pointerId: 1, clientX: 500 })
+  fireEvent.pointerMove(handle(), { pointerId: 1, clientX: 520 })
+  fireEvent.pointerUp(handle(), { pointerId: 1, clientX: 520 })
+  const config: ViewConfig = spy.mock.calls[0][0]
+  const widths = viewLayout(columns, config, false, { fit: true }).placed.map((p) => p.width)
+  // Gravar 100 (80 desenhados + 20) deixava a coluna nos mesmos 80: a largura gravada tem de desenhar 100.
+  expect(widths[1]).toBeGreaterThan(100)
+  expect(Math.abs(fitWidths(widths, 280)[1] - 100)).toBeLessThan(1)
 })
 
 it('com fit, as linhas recebem a trilha que o cabeçalho resolveu em px', () => {

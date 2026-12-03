@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { defaultConfig, pinColumn, resizeColumn } from '../tableView/config'
-import { Table, fitMinimum, tableViewColumns, viewLayout, type TableColumn } from './Table'
+import { Table, fitMinimum, fitWidthFor, fitWidths, tableViewColumns, viewLayout, type TableColumn } from './Table'
 
 type Row = { id: string }
 const col = (key: string, extra: Partial<TableColumn<Row>> = {}): TableColumn<Row> => ({ key, header: key, cell: (r) => `${key}-${r.id}`, ...extra })
@@ -251,4 +251,24 @@ it('fit: coluna que bate no mínimo não deixa sobra; as outras cedem e a linha 
   const tight = trackWidths(template, 700)
   expect(tight[2]).toBe(72)
   expect(tight[3]).toBe(72)
+})
+
+it('fitWidths: espelha a trilha do fit (proporcional, com a coluna no mínimo fora da conta)', () => {
+  expect(fitWidths([300, 200, 100], 700)).toEqual([300, 200, 100])
+  fitWidths([300, 200, 100], 480).forEach((w, i) => expect(w).toBeCloseTo([240, 160, 80][i]))
+  const tight = fitWidths([300, 200, 100], 420)
+  expect(tight[2]).toBe(72)
+  expect(tight.reduce((sum, w) => sum + w, 0)).toBeCloseTo(420)
+})
+
+it('fitWidthFor: acha a largura da visão que desenha a coluna com os px pedidos, para mais e para menos', () => {
+  const widths = [300, 200, 100]
+  for (const drawn of [120, 150, 200, 260]) {
+    const width = fitWidthFor(widths, 1, 480, drawn)
+    expect(Math.abs(fitWidths([300, width, 100], 480)[1] - drawn)).toBeLessThan(1)
+  }
+  // Antes gravava-se 200 (160 desenhados + 40), que continuava desenhando 160.
+  expect(fitWidthFor(widths, 1, 480, 200)).toBeGreaterThan(200)
+  // Com sobra a largura desenhada é a da visão.
+  expect(fitWidthFor(widths, 1, 900, 250)).toBe(250)
 })

@@ -51,6 +51,7 @@ A seção "Lista que rola com a página" usa `view.fit`, `stickyScrollbar` e `lo
 `TableResize.test.tsx` cobre o estilo durante e depois do arraste.
 24. Segure a alça `.bt-table__resize` de uma coluna e mova: durante o arraste `.bt-table__head` e cada `.bt-table__row` têm `grid-template-columns` em linha e `--bt-table-columns` da `.bt-table` não muda (com `fit`, o cabeçalho tem a trilha `max(...)` e as linhas só valores em px); cabeçalho e células seguem alinhados (diferença de 0 px em `getBoundingClientRect`).
 25. Ao soltar, o estilo em linha sai de todas as linhas, `--bt-table-columns` tem a largura nova e `aria-valuenow` da alça bate. Esc no meio devolve a largura de antes, sem estilo em linha.
+26. Lista com `fit` e janela estreita (colunas encolhidas): arraste a alça 40 px para a direita e solte. A coluna fica 40 px mais larga (tolerância de 1 px), acompanha o cursor durante o arraste e `aria-valuenow` (largura da visão) fica maior que a largura desenhada. Repita na mesma coluna: cresce de novo. Seta direita na alça: 16 px mais larga; seta esquerda: 16 px mais estreita.
 
 ## Casos de borda
 - Coluna `x:` removida (✕) leva junto a ordenação por ela; campo já visível não pode ser adicionado de novo; relações só até 3 níveis.
