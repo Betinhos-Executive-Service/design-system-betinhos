@@ -1,15 +1,67 @@
-import { useId, type HTMLAttributes, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
 
 /* Componentes pequenos: Tooltip, Pagination, Skeleton, Spinner, Avatar, Breadcrumb, Progress e BottomNav. */
 
-export type TooltipProps = { text: string; children: ReactNode; placement?: 'top' | 'bottom' }
-/** Dica curta ao passar o mouse ou focar; só para complementar, nunca para informação essencial. */
-export function Tooltip({ text, children, placement = 'top' }: TooltipProps) {
+export type TooltipProps = {
+  text: string
+  children: ReactNode
+  placement?: 'top' | 'bottom'
+  /** Abre por fora (ex.: a célula com erro em foco ou sob o mouse), além do mouse e do foco na âncora. */
+  open?: boolean
+}
+const GAP = 6
+const EDGE = 8
+/**
+ * Dica curta ao passar o mouse ou focar; só para complementar, nunca para informação essencial.
+ * O balão sobe para a top layer (`popover`) e se posiciona pela âncora: nenhum `overflow` de tabela, rolagem ou gaveta corta.
+ * Sem espaço no lado pedido, vira para o outro.
+ */
+export function Tooltip({ text, children, placement = 'top', open: forced = false }: TooltipProps) {
   const id = useId()
+  const anchorRef = useRef<HTMLSpanElement>(null)
+  const bubbleRef = useRef<HTMLSpanElement>(null)
+  const [hover, setHover] = useState(false)
+  const [focus, setFocus] = useState(false)
+  const open = hover || focus || forced
+
+  useLayoutEffect(() => {
+    const bubble = bubbleRef.current
+    const anchor = anchorRef.current
+    if (!bubble || !anchor || typeof bubble.showPopover !== 'function') return
+    if (!open) return
+    const place = () => {
+      const a = anchor.getBoundingClientRect()
+      const b = bubble.getBoundingClientRect()
+      const below = a.bottom + GAP
+      const above = a.top - GAP - b.height
+      const fitsBelow = below + b.height <= window.innerHeight - EDGE
+      const fitsAbove = above >= EDGE
+      const top = placement === 'bottom' ? (fitsBelow || !fitsAbove ? below : above) : (fitsAbove || !fitsBelow ? above : below)
+      const left = Math.min(Math.max(EDGE, a.left + a.width / 2 - b.width / 2), Math.max(EDGE, window.innerWidth - EDGE - b.width))
+      bubble.style.top = `${Math.round(top)}px`
+      bubble.style.left = `${Math.round(left)}px`
+    }
+    try { bubble.showPopover() } catch { /* já aberto */ }
+    place()
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    return () => {
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+      try { bubble.hidePopover() } catch { /* já fechado */ }
+    }
+  }, [open, placement, text])
+
   return (
-    <span className={`bt-tooltip bt-tooltip--${placement}`}>
-      <span className="bt-tooltip__anchor" aria-describedby={id} tabIndex={-1}>{children}</span>
-      <span role="tooltip" id={id} className="bt-tooltip__bubble">{text}</span>
+    <span
+      className={`bt-tooltip bt-tooltip--${placement}`}
+      onPointerEnter={() => setHover(true)}
+      onPointerLeave={() => setHover(false)}
+      onFocus={() => setFocus(true)}
+      onBlur={(event) => { if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setFocus(false) }}
+    >
+      <span ref={anchorRef} className="bt-tooltip__anchor" aria-describedby={id} tabIndex={-1}>{children}</span>
+      <span ref={bubbleRef} role="tooltip" id={id} className="bt-tooltip__bubble" popover="manual" data-open={open || undefined}>{text}</span>
     </span>
   )
 }

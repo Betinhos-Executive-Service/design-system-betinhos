@@ -6,6 +6,10 @@
 .bt-tooltip--bottom .bt-tooltip__bubble { top: calc(100% + 6px); }
 .bt-tooltip:hover .bt-tooltip__bubble, .bt-tooltip:focus-within .bt-tooltip__bubble { opacity: 1; visibility: visible; transition-delay: 0s; }
 .bt-tooltip--top:hover .bt-tooltip__bubble, .bt-tooltip--top:focus-within .bt-tooltip__bubble { transform: translate(-50%, -2px); }
+/* Na top layer (`popover`): fixo na tela, na posição que o Tooltip calcula pela âncora; nada o corta. Sem a API, vale o balão absoluto acima. */
+.bt-tooltip__bubble[popover] { inset: auto; margin: 0; border: 0; overflow: visible; }
+.bt-tooltip__bubble:popover-open { position: fixed; opacity: 1; visibility: visible; transform: none; transition: opacity var(--bt-duration-fast) ease; }
+@starting-style { .bt-tooltip__bubble:popover-open { opacity: 0; } }
 
 /* Pagination */
 .bt-pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--bt-space-2); flex-wrap: wrap; font-family: var(--bt-font-family-sans); font-size: var(--bt-font-size-12); color: var(--bt-color-text-secondary); }

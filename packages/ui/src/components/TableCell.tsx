@@ -103,6 +103,8 @@ export function TableGridCell<Row>({ row, label, edit, readOnly, status, role, c
   const [editing, setEditingState] = useState(false)
   const [draft, setDraftState] = useState<unknown>(undefined)
   const [error, setError] = useState<string | null>(null)
+  // Célula em foco ou sob o mouse: o balão do erro abre sem precisar mirar o ícone.
+  const [hot, setHot] = useState({ focus: false, hover: false })
   const canEdit = Boolean(edit) && (edit?.enabled?.(row) ?? true)
   const locked = !canEdit && (Boolean(readOnly) || Boolean(edit))
   const hint = typeof readOnly === 'string' ? readOnly : null
@@ -193,6 +195,7 @@ export function TableGridCell<Row>({ row, label, edit, readOnly, status, role, c
     }
   }
   const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setHot((h) => ({ ...h, focus: false }))
     if (!editingRef.current) return
     const next = event.relatedTarget
     if (next instanceof Node && (event.currentTarget.contains(next) || (next instanceof Element && next.closest(POPOVER)))) return
@@ -217,6 +220,9 @@ export function TableGridCell<Row>({ row, label, edit, readOnly, status, role, c
       onKeyDown={onKeyDown}
       onDoubleClick={canEdit ? () => begin() : undefined}
       onBlur={onBlur}
+      onFocus={() => setHot((h) => (h.focus ? h : { ...h, focus: true }))}
+      onPointerEnter={() => setHot((h) => ({ ...h, hover: true }))}
+      onPointerLeave={() => setHot((h) => ({ ...h, hover: false }))}
     >
       {editing && edit ? (
         <div className="bt-table__editor">{edit.editor(row, { draft, setDraft, commit: (...value: [unknown?]) => { if (confirm(value.length ? value[0] : draftRef.current)) restoreFocus() }, cancel, error, label })}</div>
@@ -225,7 +231,7 @@ export function TableGridCell<Row>({ row, label, edit, readOnly, status, role, c
       {!editing && status?.state === 'saved' ? <span className="bt-table__mark" role="img" aria-label="Salvo">{icons.check}</span> : null}
       {message ? (
         <>
-          <Tooltip text={message} placement="bottom"><span className="bt-table__mark">{alertIcon}</span></Tooltip>
+          <Tooltip text={message} placement="bottom" open={hot.focus || hot.hover}><span className="bt-table__mark">{alertIcon}</span></Tooltip>
           <span id={describedBy} className="bt-table__live">Erro: {message}</span>
         </>
       ) : null}

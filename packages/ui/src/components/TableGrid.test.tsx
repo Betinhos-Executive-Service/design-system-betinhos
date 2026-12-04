@@ -122,6 +122,30 @@ it('cellStatus mostra gravando, salvo e erro com "Tentar de novo"', () => {
   expect(retry).toHaveBeenCalled()
 })
 
+it('erro: o balão com a mensagem abre com a célula sob o mouse ou em foco, na top layer', () => {
+  const show = vi.fn()
+  const hide = vi.fn()
+  Object.assign(HTMLElement.prototype, { showPopover: show, hidePopover: hide })
+  try {
+    render(<Grade status={{ state: 'error', message: 'Sem permissão', onRetry: () => {} }} />)
+    const bubble = screen.getByRole('tooltip', { hidden: true })
+    expect(bubble.textContent).toBe('Sem permissão')
+    expect(bubble.getAttribute('popover')).toBe('manual')
+    expect(bubble.hasAttribute('data-open')).toBe(false)
+    fireEvent.pointerEnter(cellOf('Ana'))
+    expect(bubble.hasAttribute('data-open')).toBe(true)
+    expect(show).toHaveBeenCalled()
+    fireEvent.pointerLeave(cellOf('Ana'))
+    expect(bubble.hasAttribute('data-open')).toBe(false)
+    expect(hide).toHaveBeenCalled()
+    fireEvent.focus(cellOf('Ana'))
+    expect(bubble.hasAttribute('data-open')).toBe(true)
+  } finally {
+    delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover
+    delete (HTMLElement.prototype as Partial<HTMLElement>).hidePopover
+  }
+})
+
 it('view.fluid: coluna não redimensionada cresce em fr; redimensionada fica em px', () => {
   type R = { id: string }
   const columns: TableColumn<R>[] = [{ key: 'a', header: 'A', cell: (r) => r.id }, { key: 'b', header: 'B', defaultWidth: 120, cell: (r) => r.id }]
