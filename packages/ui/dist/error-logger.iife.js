@@ -1,4 +1,4 @@
-/* @betinhos-executive-service/ui 3.11.4 · error-logger. Gerado por scripts/build-error-logger.mjs; não edite. */
+/* @betinhos-executive-service/ui 3.12.0 · error-logger. Gerado por scripts/build-error-logger.mjs; não edite. */
 "use strict";
 var BetinhosErrorLogger = (() => {
   var __defProp = Object.defineProperty;
