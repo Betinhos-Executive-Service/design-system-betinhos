@@ -15,7 +15,7 @@ const QUICK_DELAY = 300
 const label = (field: FilterField, op: string) => FILTER_OPS[field.kind].find((o) => o.op === op)?.label ?? op
 
 /** Opções do lookup: busca no servidor a partir de 2 caracteres, sem perder as já escolhidas. */
-function useLookupOptions(field: FilterField, selected: FilterOption[], search?: LookupSearch) {
+export function useLookupOptions(field: FilterField, selected: FilterOption[], search?: LookupSearch) {
   const [found, setFound] = useState<FilterOption[]>([])
   const [loading, setLoading] = useState(false)
   const seq = useRef(0)
