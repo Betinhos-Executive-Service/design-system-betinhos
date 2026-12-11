@@ -42,6 +42,7 @@ export { createShellHeaderStore, useShellHeader, type ShellHeaderEntry, type She
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } from './components/SegmentedControl'
 export { Surface, type SurfaceProps } from './components/Surface'
 export { LookupCell, RecordOpenProvider, useRecordOpener, type LookupCellProps, type RecordOpener } from './components/LookupCell'
+export { setTableStripes, useTableStripes } from './components/tableStripes'
 export { Table, TableTitle, columnDefaultWidth, tableViewColumns, viewLayout, withExtraColumns, type TableCellEdit, type TableDensity, type TableCellStatus, type TableColumn, type TableEditorProps, type TableProps, type TableQuickFilters, type TableSelection, type TableView } from './components/Table'
 export { VIRTUAL_FROM } from './components/useTableVirtual'
 export {

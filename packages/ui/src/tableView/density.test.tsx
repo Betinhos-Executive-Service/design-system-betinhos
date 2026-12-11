@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { setTableStripes } from '../components/tableStripes'
 import { Table, tableViewColumns, type TableColumn } from '../components/Table'
 import { createMemoryViewStore } from './store'
 import { useTableView } from './useTableView'
@@ -55,4 +56,29 @@ it('Mínima deixa a tabela com a classe mínima (além da densa) e é lida de vo
   fireEvent.click(screen.getByRole('menuitemradio', { name: /Confortável/, hidden: true }))
   expect(container.querySelector('.bt-table--dense')).toBeNull()
   expect(storage.data.get('betinhos.densidade.teste')).toBe('default')
+})
+
+it('Cor das linhas alterna a faixa pelo índice, marca a raiz e lembra no navegador', async () => {
+  setTableStripes(true)
+  const { container } = render(<Lista storage={memory()} store={createMemoryViewStore()} />)
+  await act(async () => {})
+  expect(container.querySelector('.bt-table--striped')).not.toBeNull()
+  expect(document.documentElement.dataset.btStripes).toBe('on')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Densidade das linhas' }))
+  fireEvent.click(screen.getByRole('menuitemradio', { name: /Única/, hidden: true }))
+  expect(container.querySelector('.bt-table--striped')).toBeNull()
+  expect(document.documentElement.dataset.btStripes).toBe('off')
+  expect(window.localStorage.getItem('betinhos.linhas-alternadas')).toBe('off')
+  act(() => setTableStripes(true))
+  expect(container.querySelector('.bt-table--striped')).not.toBeNull()
+})
+
+it('só as linhas de índice ímpar recebem a faixa e `striped={false}` ignora a preferência', () => {
+  setTableStripes(true)
+  const rows = ['a', 'b', 'c'].map((id) => ({ id, nome: id }))
+  const { container, rerender } = render(<Table columns={columns} rows={rows} rowKey={(r) => r.id} />)
+  expect([...container.querySelectorAll('[role="row"].bt-table__row')].map((r) => r.classList.contains('bt-table__row--odd'))).toEqual([false, true, false])
+  rerender(<Table columns={columns} rows={rows} rowKey={(r) => r.id} striped={false} />)
+  expect(container.querySelector('.bt-table--striped')).toBeNull()
 })
