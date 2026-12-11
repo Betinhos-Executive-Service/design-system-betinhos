@@ -56,7 +56,21 @@ beforeEach(() => {
   barWidth = 1800
   rowWidth = 358
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 820px') ? mobile : false, media: query, addEventListener() {}, removeEventListener() {} }))
-  vi.stubGlobal('ResizeObserver', class { constructor(callback: () => void) { resize = callback } observe() {} disconnect() {} })
+  // Como no navegador: `observe` avisa uma vez (aqui na microtarefa) e quem desligou não recebe mais nada.
+  const live = new Set<() => void>()
+  resize = () => live.forEach((notify) => notify())
+  vi.stubGlobal('ResizeObserver', class {
+    notifiers: Array<() => void> = []
+    callback: (entries: unknown[]) => void
+    constructor(callback: (entries: unknown[]) => void) { this.callback = callback }
+    observe(element: Element) {
+      const notify = () => { if (live.has(notify)) this.callback([{ contentRect: element.getBoundingClientRect(), borderBoxSize: [{ inlineSize: width(element) }] }]) }
+      this.notifiers.push(notify)
+      live.add(notify)
+      queueMicrotask(notify)
+    }
+    disconnect() { this.notifiers.forEach((notify) => live.delete(notify)) }
+  })
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     const w = width(this)
     return { width: w, height: 40, top: 0, left: 0, right: w, bottom: 40, x: 0, y: 0, toJSON: noop } as DOMRect
@@ -356,7 +370,7 @@ describe('ViewBar: menu único do ⋮ (§10.9.6)', () => {
     fireEvent.click(trigger)
     const menu = screen.getByRole('menu', { hidden: true })
     expect(within(menu).getAllByRole('menuitem', { hidden: true }).map((i) => i.textContent)).toEqual(['Exportar CSV', 'Colunas', 'Auditoria'])
-    expect(within(menu).getAllByRole('menuitemradio', { hidden: true }).map((i) => i.textContent)).toEqual(['Confortável', 'Compacta', 'Mínima'])
+    expect(within(menu).getAllByRole('menuitemradio', { hidden: true }).map((i) => i.textContent)).toEqual(['Confortável', 'Compacta', 'Mínima', 'Alternada', 'Única'])
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Auditoria', hidden: true }))
     expect(onAudit).toHaveBeenCalledOnce()
   })
