@@ -68,3 +68,7 @@ A seção "Lista que rola com a página" usa `view.fit`, `stickyScrollbar` e `lo
 ## Limites
 - Arrastar o título com a tabela rolada e as fixas grudadas não foi conferido no navegador (o `dragMove` usa `offsetLeft`).
 - A vitrine usa dados em memória (`matchesFilters`); o FetchXML gerado é coberto por `filters.test.ts`, e a consulta real ao Dataverse é verificada em cada tela do Sistema Betinhos.
+
+## Linhas alternadas (3.13.0)
+- `pnpm --filter @betinhos-executive-service/ui exec vitest run src/tableView/density.test.tsx`.
+- Em "Densidade das linhas" → "Cor das linhas": Alternada pinta as linhas ímpares; Única tira. Confira seleção e hover por cima da faixa, coluna fixa rolada na horizontal, rolagem longa com `virtual` (a faixa não troca de linha) e recarga (a escolha fica).

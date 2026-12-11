@@ -63,6 +63,11 @@ button.bt-table__row:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var
 .bt-table__check .bt-choice__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .bt-table__row--selectable { cursor: default; }
 .bt-table__row--selectable:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--bt-focus-border); }
+/* Linhas alternadas (`striped`, §10.9), só acima de 820 px: abaixo a linha vira card. `:where` mantém o peso de uma classe: seleção, hover e cor da tela vencem. */
+.bt-table--striped { --bt-table-stripe: color-mix(in srgb, var(--bt-color-canvas) 70%, var(--bt-color-surface)); --bt-table-stripe-hover: color-mix(in srgb, var(--bt-color-text-primary) 4%, var(--bt-color-canvas)); }
+@media (min-width: 821px) {
+  .bt-table--striped :where(.bt-table__row--odd) { --bt-pin-bg: var(--bt-table-stripe); background-color: var(--bt-table-stripe); }
+}
 .bt-table__row.is-selected { --bt-pin-bg: var(--bt-color-action-soft); background-color: var(--bt-color-action-soft); }
 .bt-table__open { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--bt-radius-xs); background: transparent; color: var(--bt-color-text-secondary); cursor: pointer; justify-self: end; }
 .bt-table__open:focus-visible { outline: 0; box-shadow: 0 0 0 2px var(--bt-focus-border); }
@@ -106,6 +111,8 @@ button.bt-table__row:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var
 
 @media (hover: hover) and (pointer: fine) {
   button.bt-table__row:hover, .bt-table__row--selectable:not(.is-selected):hover { --bt-pin-bg: var(--bt-color-surface-soft); background-color: var(--bt-color-surface-soft); }
+  /* A faixa é quase a cor do hover comum: com ela, o hover escurece um passo. */
+  .bt-table--striped button.bt-table__row:hover, .bt-table--striped .bt-table__row--selectable:not(.is-selected):hover { --bt-pin-bg: var(--bt-table-stripe-hover); background-color: var(--bt-table-stripe-hover); }
   .bt-table__open:hover { background-color: var(--bt-color-surface-neutral); color: var(--bt-color-action); }
 }
 /* Linhas entre colunas (`columnLines`, §10.9): a célula avança até o meio do espaço entre colunas e até a beira da linha,

@@ -10,6 +10,7 @@ import { TableGroupContext } from '../tableView/TableGroups'
 import { Checkbox } from './Choice'
 import { useContextMenu, wantsNativeMenu, type MenuAction } from './Menu'
 import { TableGridCell, type TableCellEdit, type TableCellStatus } from './TableCell'
+import { useTableStripes } from './tableStripes'
 import { useTableVirtual } from './useTableVirtual'
 
 export type { TableCellEdit, TableCellStatus, TableEditorProps } from './TableCell'
@@ -146,6 +147,8 @@ export type TableProps<Row> = Omit<HTMLAttributes<HTMLDivElement>, 'children'> &
   columnLines?: boolean
   /** Densidade da linha. `dense`: linha de 44 px (`--bt-table-row-dense`) e cabeçalho de 32 px, para grade editável (§10.9). Só acima de 820 px. Padrão: `default`. */
   density?: TableDensity
+  /** Linhas alternadas. Sem a prop, segue a preferência do usuário (menu "Densidade das linhas" da `ViewBar`); com ela, a tabela fica fixa. */
+  striped?: boolean
   /**
    * Cabeçalho preso ao topo: a tabela rola por dentro, nos dois eixos, e o cabeçalho (com as colunas fixas) fica à vista.
    * A altura vem de `maxHeight` ou de `fill`. Só acima de 820 px (no mobile o cabeçalho some).
@@ -359,13 +362,15 @@ const chevronIcon = <svg className="bt-table__chevron" width="16" height="16" vi
 const RESIZE_STEP = 16
 
 /** Lista operacional em linhas: cabeçalho off-white, barra de gravidade, linha clicável e cabeçalho que some no mobile. */
-export function Table<Row>({ columns: own, rows, rowKey, onRowClick, severity, empty, footer, loading = false, view, quickFilters, rowActions, selection: ownSelection, scrollRef: outerScrollRef, afterRows, columnLines = false, density: densityProp = 'default', stickyHeader = false, maxHeight, fill = false, virtual = false, cellStatus, stickyScrollbar = false, loadingContent, className, style, onKeyDown, ...rest }: TableProps<Row>) {
+export function Table<Row>({ columns: own, rows, rowKey, onRowClick, severity, empty, footer, loading = false, view, quickFilters, rowActions, selection: ownSelection, scrollRef: outerScrollRef, afterRows, columnLines = false, density: densityProp = 'default', striped: stripedProp, stickyHeader = false, maxHeight, fill = false, virtual = false, cellStatus, stickyScrollbar = false, loadingContent, className, style, onKeyDown, ...rest }: TableProps<Row>) {
   const inherited = useContext(TableGroupContext) as { all: Row[]; scope: Row[] } | null
   // Só herda a tabela com as linhas do grupo: outra tabela ali dentro (numa célula, num painel, com linhas transformadas) não.
   const group = inherited && rows.length > 0 && inherited.scope.includes(rows[0]) ? inherited : null
   const selection = ownSelection && group ? { ...ownSelection, all: ownSelection.all ?? group.all, scope: ownSelection.scope ?? group.scope } : ownSelection
   const extraCell = view?.extraCell
   const density = view?.density ?? densityProp
+  const stripes = useTableStripes()
+  const striped = stripedProp ?? stripes
   const columns = view && extraCell ? withExtraColumns(own, view.config, (row: Row, key) => extraCell(rowKey(row), key)) : own
   const context = useContextMenu()
   const actionsOf = rowActions ?? (onRowClick ? (row: Row, _selection: Row[]) => [{ id: 'abrir', label: 'Abrir', icon: icons.open, onSelect: () => onRowClick(row) }] : null)
@@ -495,6 +500,8 @@ export function Table<Row>({ columns: own, rows, rowKey, onRowClick, severity, e
       {showRows && win.before ? <div className="bt-table__spacer" aria-hidden="true" style={{ height: win.before }} /> : null}
       {showRows ? win.visible.map((row, offset) => {
         const index = win.start + offset
+        // Pelo índice, e não por nth-child: com `virtual` a cor não pode trocar de linha ao rolar.
+        const odd = index % 2 === 1 && 'bt-table__row--odd'
         const virtualAttrs = win.measure ? { ref: win.measure, 'data-index': index, 'aria-rowindex': index + 2 } : {}
         if (selection) {
           const key = rowKey(row)
@@ -503,7 +510,7 @@ export function Table<Row>({ columns: own, rows, rowKey, onRowClick, severity, e
             <div
               key={key}
               {...virtualAttrs}
-              className={['bt-table__row', 'bt-table__row--selectable', checked && 'is-selected'].filter(Boolean).join(' ')}
+              className={['bt-table__row', 'bt-table__row--selectable', odd, checked && 'is-selected'].filter(Boolean).join(' ')}
               role="row"
               tabIndex={0}
               aria-selected={checked}
@@ -536,7 +543,7 @@ export function Table<Row>({ columns: own, rows, rowKey, onRowClick, severity, e
             key={rowKey(row)}
             {...virtualAttrs}
             type={onRowClick ? 'button' : undefined}
-            className="bt-table__row"
+            className={odd ? `bt-table__row ${odd}` : 'bt-table__row'}
             role="row"
             onClick={onRowClick ? () => onRowClick(row) : undefined}
             onContextMenu={actionsOf ? (event) => { context.onContextMenu(event, actionsOf(row, [row])) } : undefined}
@@ -554,7 +561,7 @@ export function Table<Row>({ columns: own, rows, rowKey, onRowClick, severity, e
   return (
     <div
       ref={rootRef}
-      className={['bt-table', view && 'bt-table--view', layout?.minWidth && 'bt-table--fluid', layout?.fitting && 'bt-table--fit', xbar && 'bt-table--xbar', editable && 'bt-table--grid', selection && 'bt-table--selectable', columnLines && 'bt-table--lines', density !== 'default' && 'bt-table--dense', density === 'minimal' && 'bt-table--minimal', sticky && 'bt-table--sticky', fill && 'bt-table--fill', fill && !skeleton && rows.length === 0 && 'is-empty', scrolled && 'is-scrolled', className].filter(Boolean).join(' ')}
+      className={['bt-table', view && 'bt-table--view', layout?.minWidth && 'bt-table--fluid', layout?.fitting && 'bt-table--fit', xbar && 'bt-table--xbar', editable && 'bt-table--grid', selection && 'bt-table--selectable', columnLines && 'bt-table--lines', striped && 'bt-table--striped', density !== 'default' && 'bt-table--dense', density === 'minimal' && 'bt-table--minimal', sticky && 'bt-table--sticky', fill && 'bt-table--fill', fill && !skeleton && rows.length === 0 && 'is-empty', scrolled && 'is-scrolled', className].filter(Boolean).join(' ')}
       style={{ ...style, ['--bt-table-columns' as string]: template.full, ['--bt-table-columns-compact' as string]: template.compact, ...(sticky && maxHeight ? { ['--bt-table-max-height' as string]: maxHeight } : {}), ...(layout?.minWidth ? { ['--bt-table-min-width' as string]: layout.minWidth } : {}) }}
       role={grid ? 'grid' : 'table'}
       aria-rowcount={win.measure ? rows.length + 1 : undefined}

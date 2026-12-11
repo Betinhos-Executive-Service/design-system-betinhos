@@ -49,6 +49,8 @@ export const icons = {
   rows: icon(<><path d="M3 5h18" /><path d="M3 12h18" /><path d="M3 19h18" /></>),
   rowsDense: icon(<><path d="M3 4h18" /><path d="M3 9h18" /><path d="M3 14h18" /><path d="M3 19h18" /></>),
   rowsMinimal: icon(<><path d="M3 4h18" /><path d="M3 8h18" /><path d="M3 12h18" /><path d="M3 16h18" /><path d="M3 20h18" /></>),
+  rowsStriped: icon(<><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M3 15h18" /><path d="M6 12h12" strokeWidth="4" strokeLinecap="butt" /></>),
+  rowsPlain: icon(<><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M3 9h18" /><path d="M3 15h18" /></>),
   arrowRight: icon(<><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></>, 12),
   triangleAlert: icon(<><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></>, 12),
   circleCheck: icon(<><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></>, 12),

@@ -16,6 +16,7 @@ import { fitZone, planFit, type FitPlan, type FitSize, type ZoneFit } from './vi
 import { icons } from './icons'
 import type { TableViewEntry } from './store'
 import type { TableDensity } from '../components/Table'
+import { setTableStripes, useTableStripes } from '../components/tableStripes'
 import type { TableViewState } from './useTableView'
 
 /** Explica o selo "Alterada" (§10.9.1): o que difere e onde resolver, sem abrir o menu para descobrir. */
@@ -246,7 +247,12 @@ export function ViewBar({ view, columns, catalog, pinnable, children, onError, f
   const saved = filters && active.scope !== 'padrao' ? readFilters(active.config.filters, filters.fields) : undefined
   const setFilters = (next: TableFilters) => view.setConfig((config) => ({ ...config, filters: storedFilters(next) }))
 
-  const densityActions: MenuAction[] = DENSITIES.map((d) => ({ id: `densidade-${d.value}`, label: d.label, icon: d.icon, group: 'Densidade das linhas', selected: view.density === d.value, onSelect: () => view.setDensity(d.value) }))
+  const stripes = useTableStripes()
+  const densityActions: MenuAction[] = [
+    ...DENSITIES.map((d) => ({ id: `densidade-${d.value}`, label: d.label, icon: d.icon, group: 'Densidade das linhas', selected: view.density === d.value, onSelect: () => view.setDensity(d.value) })),
+    { id: 'faixas-sim', label: 'Alternada', icon: icons.rowsStriped, group: 'Cor das linhas', selected: stripes, onSelect: () => setTableStripes(true) },
+    { id: 'faixas-nao', label: 'Única', icon: icons.rowsPlain, group: 'Cor das linhas', selected: !stripes, onSelect: () => setTableStripes(false) },
+  ]
   const densityIcon = DENSITIES.find((d) => d.value === view.density)?.icon ?? icons.rows
   const size = mobile ? 'touch' : 'default'
 
