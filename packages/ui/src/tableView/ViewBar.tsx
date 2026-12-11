@@ -1,4 +1,5 @@
 import { Children, Fragment, cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactElement, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { useOptionalToast } from '../components/Alert'
 import { AuditButton } from '../components/Audit'
 import { Button } from '../components/Button'
@@ -269,13 +270,43 @@ export function ViewBar({ view, columns, catalog, pinnable, children, onError, f
   const hasPrimary = split.main.length > 0
   const hasTools = split.tools.length > 0
   const hasExtra = children != null && children !== false
-  const measure = useRef<() => void>(() => undefined)
-  measure.current = () => {
+  const measure = useRef<(width?: number) => void>(() => undefined)
+  const lastMeasure = useRef('')
+  // Largura da barra vinda do ResizeObserver: ler `getBoundingClientRect` a cada render forçava o layout da página
+  // inteira no meio do commit (numa grade grande, centenas de ms por abertura). Só a primeira medida lê na hora.
+  const lastWidth = useRef(0)
+  const pendingMeasure = useRef<ResizeObserver | null>(null)
+  useEffect(() => () => { pendingMeasure.current?.disconnect(); pendingMeasure.current = null }, [])
+  measure.current = (width?: number) => {
     const bar = barRef.current
     const layer = layerRef.current
     if (!slotted || !bar || !layer) return
-    const avail = bar.getBoundingClientRect().width
+    if (width !== undefined) lastWidth.current = width
+    // Sem ResizeObserver (jsdom) não há quem avise da mudança: lê sempre.
+    const avail = (typeof ResizeObserver !== 'undefined' && lastWidth.current) || (lastWidth.current = bar.getBoundingClientRect().width)
     if (!avail) return // escondida (aba, display: none): mantém o último degrau
+    // Medir clona os itens e força dois layouts da página inteira; a lista re-renderiza a cada página/filtro sem mudar
+    // a barra. Mesma largura, mesmos itens (HTML sem o degrau atual) e mesmas opções: o plano é o mesmo, não mede.
+    const items = [...bar.querySelectorAll<HTMLElement>('[data-vb]')].filter((element) => !layer.contains(element))
+      .map((element) => element.outerHTML.replace(/ is-compact|\s(?:title|style|data-vb-title)="[^"]*"/g, '')).join('')
+    const key = JSON.stringify([avail, bar.className, document.documentElement.className, document.documentElement.dataset.theme, mobile, inSelection, selecting, Boolean(filters), Boolean(onAudit), hasTools, hasPrimary, hasExtra, hasSearch, more?.length ?? 0, selection?.label, items])
+    if (key === lastMeasure.current) return
+    // Chamada no commit (efeito de layout, MutationObserver, fontes) o layout da página está sujo, e medir as cópias
+    // forçaria o layout da página inteira. Mede no próximo callback do ResizeObserver: depois do layout e antes da pintura,
+    // com só a camada de medida suja (ela tem `contain: layout`), e o `flushSync` aplica o degrau no mesmo quadro.
+    if (width === undefined && typeof ResizeObserver !== 'undefined') {
+      if (!pendingMeasure.current) {
+        const once = new ResizeObserver(() => {
+          once.disconnect()
+          pendingMeasure.current = null
+          flushSync(() => measure.current(lastWidth.current))
+        })
+        pendingMeasure.current = once
+        once.observe(bar)
+      }
+      return
+    }
+    lastMeasure.current = key
     const sizes = measureItems(bar, layer, countLabel({ count: 88, label: selection?.label }))
     const surface = bar.querySelector('.bt-viewbar__surface')
     const gap = cssGap(surface, 2)
@@ -307,12 +338,16 @@ export function ViewBar({ view, columns, catalog, pinnable, children, onError, f
     const layer = layerRef.current
     if (!slotted || !bar) return
     const run = () => measure.current()
-    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(run)
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((entries) => {
+      const entry = entries[entries.length - 1]
+      measure.current(entry?.borderBoxSize?.[0]?.inlineSize ?? entry?.contentRect.width)
+    })
     resize?.observe(bar)
     // Texto que muda sem renderizar o ViewBar (contador dentro de `primary`, selo em `children`); ignora a camada de medida.
     const mutation = typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => { if (records.some((record) => !layer?.contains(record.target))) run() })
     mutation?.observe(bar, { childList: true, characterData: true, subtree: true })
-    void document.fonts?.ready.then(run, () => undefined)
+    // Fonte nova muda as larguras sem mudar o HTML: esquece a última medida.
+    void document.fonts?.ready.then(() => { lastMeasure.current = ''; run() }, () => undefined)
     return () => { resize?.disconnect(); mutation?.disconnect() }
   }, [slotted])
 

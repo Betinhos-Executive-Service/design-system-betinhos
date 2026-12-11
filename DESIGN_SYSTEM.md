@@ -1759,6 +1759,7 @@ O padrão de mercado não é apenas um PDF de marca. É um produto versionado: t
 ### 3.13.0 — 11/12/2026
 
 - §10.9 **Linhas alternadas** no `Table` (prop `striped`; sem ela, segue a preferência do usuário): menu "Densidade das linhas" ganha o grupo "Cor das linhas" (Alternada/Única), uma preferência só para todas as tabelas, ligada por padrão e lembrada no navegador. Novos `setTableStripes` e `useTableStripes`; a raiz recebe `data-bt-stripes` para tabelas fora do `Table`.
+- `ViewBar` e `ColumnsPanel`: a medida da linha de comando deixa de forçar o layout da página inteira a cada render (era um patch do Sistema Betinhos sobre o pacote; o patch sai de lá). Sem mudança visual.
 
 ### 3.12.0 — 09/12/2026
 

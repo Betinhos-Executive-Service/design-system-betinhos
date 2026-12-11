@@ -129,7 +129,8 @@ export function ColumnsPanel({ open, onClose, columns, config, defaults, onApply
   // Vizinhas deslizam até o novo lugar (FLIP, 150 ms); com movimento reduzido trocam de lugar direto.
   useLayoutEffect(() => {
     const list = listRef.current
-    if (!list) { tops.current.clear(); return }
+    // Fechado o painel não anima nada, e ler `offsetTop` aqui forçava o layout da página inteira a cada render da lista.
+    if (!list || !open) { tops.current.clear(); return }
     const animate = !reducedMotion()
     for (const el of Array.from(list.querySelectorAll<HTMLElement>('[data-col]'))) {
       const key = el.dataset.col ?? ''
@@ -141,7 +142,7 @@ export function ColumnsPanel({ open, onClose, columns, config, defaults, onApply
       el.style.transform = `translateY(${before - top}px)`
       requestAnimationFrame(() => { el.style.transition = ''; el.style.transform = '' })
     }
-  }, [draft.columns, adding])
+  }, [draft.columns, adding, open])
 
   // O botão da alça muda de lugar no DOM ao mover pelo teclado: devolve o foco a ele.
   useLayoutEffect(() => {
