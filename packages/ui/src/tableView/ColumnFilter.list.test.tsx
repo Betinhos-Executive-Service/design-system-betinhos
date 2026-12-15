@@ -24,21 +24,39 @@ const mount = (value?: FilterCondition) => {
 const box = (name: string) => screen.getByRole('checkbox', { name, hidden: true }) as HTMLInputElement
 const nomes = () => screen.getAllByRole('checkbox', { hidden: true }).map((el) => el.closest('label')?.textContent)
 
-it('mostra as opções no painel, com a busca marcada para o foco e sem Aplicar', () => {
+const clique = (name: string) => fireEvent.click(screen.getByRole('button', { name, hidden: true }))
+
+it('mostra as opções no painel, com a busca marcada para o foco e o Aplicar', () => {
   mount()
   expect(nomes()).toEqual(['Ágora', 'Banco Sul', 'Lumen', 'Zênite'])
   // O foco na busca ao abrir é provado no navegador (verificar-tabela-filtros): no jsdom o popover não fica visível.
   expect(screen.getByRole('textbox', { name: 'Buscar em Cliente', hidden: true }).hasAttribute('data-autofocus')).toBe(true)
-  expect(screen.queryByRole('button', { name: 'Aplicar', hidden: true })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Concluir', hidden: true })).toBeNull()
 })
 
-it('marcar já filtra; desmarcar o último tira o filtro', () => {
+it('marcar várias não filtra nem fecha; Aplicar grava todas e fecha', () => {
   const { onChange, onClose } = mount()
   fireEvent.click(box('Lumen'))
-  expect(onChange).toHaveBeenLastCalledWith(em('Lumen'))
-  fireEvent.click(box('Lumen'))
-  expect(onChange).toHaveBeenLastCalledWith(null)
+  fireEvent.click(box('Ágora'))
+  expect(onChange).not.toHaveBeenCalled()
   expect(onClose).not.toHaveBeenCalled()
+  expect(box('Lumen').checked && box('Ágora').checked).toBe(true)
+  clique('Aplicar')
+  expect(onChange).toHaveBeenCalledTimes(1)
+  expect(onChange).toHaveBeenLastCalledWith(em('Lumen', 'Ágora'))
+  expect(onClose).toHaveBeenCalledTimes(1)
+})
+
+it('sem nada marcado e sem filtro, Aplicar fica desabilitado', () => {
+  mount()
+  expect((screen.getByRole('button', { name: 'Aplicar', hidden: true }) as HTMLButtonElement).disabled).toBe(true)
+})
+
+it('desmarcar tudo de um filtro ativo e Aplicar tira o filtro', () => {
+  const { onChange } = mount(em('Lumen'))
+  fireEvent.click(box('Lumen'))
+  clique('Aplicar')
+  expect(onChange).toHaveBeenLastCalledWith(null)
 })
 
 it('Enter na busca marca a única opção que sobrou (sem acento) e limpa a busca', () => {
@@ -47,22 +65,25 @@ it('Enter na busca marca a única opção que sobrou (sem acento) e limpa a busc
   fireEvent.change(busca, { target: { value: 'agora' } })
   expect(nomes()).toEqual(['Ágora'])
   fireEvent.keyDown(busca, { key: 'Enter' })
-  expect(onChange).toHaveBeenLastCalledWith(em('Ágora'))
+  expect(box('Ágora').checked).toBe(true)
   expect(busca.value).toBe('')
+  expect(onChange).not.toHaveBeenCalled()
 })
 
 it('marcados vão para o topo ao abrir; contador e Desmarcar', () => {
-  const { onChange } = mount(em('Zênite'))
+  mount(em('Zênite'))
   expect(nomes()[0]).toBe('Zênite')
   expect(screen.getByRole('status', { hidden: true }).textContent).toContain('1 marcado')
-  fireEvent.click(screen.getByRole('button', { name: 'Desmarcar', hidden: true }))
-  expect(onChange).toHaveBeenLastCalledWith(null)
+  clique('Desmarcar')
+  expect(box('Zênite').checked).toBe(false)
 })
 
-it('Esc e Concluir fecham sem mexer no filtro', () => {
+it('Esc fecha descartando a marcação; Limpar tira o filtro e fecha', () => {
   const { onChange, onClose } = mount(em('Lumen'))
+  fireEvent.click(box('Ágora'))
   fireEvent.keyDown(screen.getByRole('dialog', { hidden: true }), { key: 'Escape' })
-  fireEvent.click(screen.getByRole('button', { name: 'Concluir', hidden: true }))
-  expect(onClose).toHaveBeenCalledTimes(2)
   expect(onChange).not.toHaveBeenCalled()
+  clique('Limpar')
+  expect(onChange).toHaveBeenLastCalledWith(null)
+  expect(onClose).toHaveBeenCalledTimes(2)
 })

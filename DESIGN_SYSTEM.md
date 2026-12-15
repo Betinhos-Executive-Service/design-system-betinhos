@@ -1,6 +1,6 @@
 # Betinhos Design System
 
-**Versão:** 3.13.1
+**Versão:** 3.14.0
 
 **Status:** fonte oficial inicial
 
@@ -915,7 +915,7 @@ Filtro por coluna (hot filters, no menu do título):
   - **Número e valor:** igual, diferente, maior, maior ou igual, menor, menor ou igual, entre; valores em BRL quando a coluna é moeda.
   - **Sim/Não:** é sim, é não.
 - Texto, número e data: nada vale antes de "Aplicar": `Enter` num campo aplica; `Esc` e clique fora fecham sem aplicar; condição incompleta desabilita "Aplicar" e mostra o que falta.
-- Opção e lookup (3.12): cada marcação já filtra, sem "Aplicar". O painel abre com o foco na busca; `Enter` na busca marca a única opção que sobrou e limpa a busca. Ao abrir, os marcados vão para o topo e a ordem fica fixa enquanto o painel está aberto. Acima da lista, "N marcados" com "Desmarcar". O rodapé tem "Limpar" (tira o filtro e deixa o painel aberto) e "Concluir" (primário, fecha); `Esc` e clique fora fecham mantendo o filtro. Trocar entre "é um de" e "não é nenhum de" mantém os marcados; "está vazio"/"está preenchido" valem na hora.
+- Opção e lookup (3.14): marque quantas opções quiser e só então clique em "Aplicar"; marcar não filtra nem fecha o painel. O painel abre com o foco na busca; `Enter` na busca marca a única opção que sobrou e limpa a busca. Ao abrir, os marcados vão para o topo e a ordem fica fixa enquanto o painel está aberto. Acima da lista, "N marcados" com "Desmarcar". O rodapé tem "Limpar" (tira o filtro e fecha) e "Aplicar" (primário: grava os marcados e fecha; sem nenhum marcado, tira o filtro que havia; desabilitado sem marcação nem filtro). `Esc` e clique fora fecham descartando a marcação. Trocar entre "é um de" e "não é nenhum de" mantém os marcados.
 - Ao fechar, o foco volta ao título da coluna.
 - Coluna com filtro valendo (por coluna ou avançado): ▾ do título em azul, sempre visível, com um ponto de ação; o menu ganha "Limpar filtro".
 - Colunas que não filtram (calculadas, imagem, tabela relacionada) não mostram "Filtrar por…": só ordenar e ocultar.
@@ -1769,6 +1769,10 @@ O padrão de mercado não é apenas um PDF de marca. É um produto versionado: t
 ---
 
 ## 20. Changelog
+
+### 3.14.0 — 15/12/2026
+
+- §10.9.2 `ColumnFilter`, colunas de opção e lookup: marcar opções não filtra mais na hora. Dá para marcar várias e clicar em "Aplicar" (que volta no lugar de "Concluir"); `Esc` e clique fora descartam a marcação e "Limpar" tira o filtro e fecha. Antes (3.12): cada clique filtrava, e em telas que recarregam a grade (Composição de Preço) o painel fechava no primeiro clique.
 
 ### 3.13.1 — 14/12/2026
 
