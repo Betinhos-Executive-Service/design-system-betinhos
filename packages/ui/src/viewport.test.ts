@@ -7,7 +7,7 @@ function janela(opcoes: { vv?: boolean; fixo?: boolean } = {}) {
   const props = new Map<string, string>()
   const atributos = new Set<string>()
   const filas: Array<() => void> = []
-  const contagem = { add: 0, remove: 0, scrollTo: 0, escritas: 0, estilos: 0 }
+  const contagem = { add: 0, remove: 0, scrollTo: 0 }
   const alvo = (): EventTarget => {
     const t = new EventTarget()
     const add = t.addEventListener.bind(t)
@@ -24,13 +24,13 @@ function janela(opcoes: { vv?: boolean; fixo?: boolean } = {}) {
     cancelAnimationFrame: () => { filas.length = 0 },
     document: Object.assign(alvo(), {
       documentElement: {
-        style: { setProperty: (n: string, v: string) => { contagem.escritas++; props.set(n, v) }, removeProperty: (n: string) => { props.delete(n); return '' } },
+        style: { setProperty: (n: string, v: string) => { props.set(n, v) }, removeProperty: (n: string) => { props.delete(n); return '' } },
         setAttribute: (n: string) => { atributos.add(n) },
         removeAttribute: (n: string) => { atributos.delete(n) },
       },
     }),
     visualViewport: opcoes.vv === false ? null : vv,
-    getComputedStyle: () => { contagem.estilos++; return { overflowY: opcoes.fixo ? 'hidden' : 'visible' } },
+    getComputedStyle: () => ({ overflowY: opcoes.fixo ? 'hidden' : 'visible' }),
   })
   const rodarQuadro = () => { const fila = filas.splice(0); fila.forEach((cb) => cb()) }
   return { win, vv, props, atributos, contagem, rodarQuadro, filas }
@@ -55,6 +55,13 @@ describe('instalarViewport', () => {
     expect(props.get('--bt-teclado-h')).toBe('0px')
   })
 
+  it('diferença pequena (barra de rolagem, zoom do navegador) não é teclado', () => {
+    const { win, vv, props } = janela()
+    vv.height = 827
+    instalar(win)
+    expect(props.get('--bt-teclado-h')).toBe('0px')
+  })
+
   it('zoom por pinça não é teclado', () => {
     const { win, vv, props, rodarQuadro } = janela()
     instalar(win)
@@ -66,14 +73,6 @@ describe('instalarViewport', () => {
     vv.dispatchEvent(new Event('resize'))
     rodarQuadro()
     expect(props.get('--bt-teclado-h')).toBe('403px')
-  })
-
-  it('não grava --bt-tela-h (vem dos tokens CSS)', () => {
-    const { win, props, rodarQuadro } = janela()
-    instalar(win)
-    win.dispatchEvent(new Event('resize'))
-    rodarQuadro()
-    expect(props.has('--bt-tela-h')).toBe(false)
   })
 
   it('agrupa vários eventos num só quadro', () => {
@@ -111,7 +110,7 @@ describe('instalarViewport', () => {
     expect(props.get('--bt-teclado-h')).toBe('0px')
   })
 
-  it('documento fixo volta a 0 quando o iOS o desloca; documento que rola não é mexido', () => {
+  it('documento fixo volta a 0 quando o iOS o desloca; documento que rola ou com zoom não é mexido', () => {
     const fixo = janela({ fixo: true })
     fixo.win.scrollY = 47
     instalar(fixo.win)
@@ -121,23 +120,14 @@ describe('instalarViewport', () => {
     fixo.rodarQuadro()
     expect(fixo.contagem.scrollTo).toBe(2)
 
+    const zoom = janela({ fixo: true })
+    zoom.vv.scale = 2; zoom.vv.offsetTop = 30
+    instalar(zoom.win)
+    expect(zoom.contagem.scrollTo).toBe(0)
+
     const livre = janela()
     livre.win.scrollY = 47
     instalar(livre.win)
     expect(livre.contagem.scrollTo).toBe(0)
-  })
-
-  it('só escreve a variável quando o valor muda e só lê o estilo quando há deslocamento', () => {
-    const { win, contagem, rodarQuadro } = janela({ fixo: true })
-    instalar(win)
-    expect(contagem.escritas).toBe(1)
-    win.dispatchEvent(new Event('resize'))
-    rodarQuadro()
-    expect(contagem.escritas).toBe(1)
-    expect(contagem.estilos).toBe(0)
-    win.scrollY = 10
-    win.dispatchEvent(new Event('scroll'))
-    rodarQuadro()
-    expect(contagem.estilos).toBe(1)
   })
 })

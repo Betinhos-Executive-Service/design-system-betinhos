@@ -1,5 +1,6 @@
 // Teclado (--bt-teclado-h) e correção de rolagem do iOS. A altura da tela (--bt-tela-h) vem só dos tokens CSS. Sem React: serve também a páginas HTML puras.
 
+const PISO_TECLADO_PX = 80
 const instalados = new WeakMap<Window, () => void>()
 
 /** Mantém no `<html>` `--bt-teclado-h`, a marca `data-bt-viewport` e a correção de rolagem. Uma chamada por app; devolve a função que desfaz. */
@@ -14,14 +15,16 @@ export function instalarViewport(win: Window = window): () => void {
 
   const medir = () => {
     quadro = null
-    // Zoom por pinça também encolhe o visualViewport; não é teclado.
-    const teclado = vv && Math.abs(vv.scale - 1) <= 0.01 ? Math.max(0, win.innerHeight - vv.height - vv.offsetTop) : 0
-    const valor = `${Math.round(teclado)}px`
+    // Zoom por pinça também encolhe o visualViewport; não é teclado, e a rolagem ali é do usuário.
+    const semZoom = !vv || Math.abs(vv.scale - 1) <= 0.01
+    const diferenca = vv && semZoom ? win.innerHeight - vv.height - vv.offsetTop : 0
+    // Abaixo do piso é barra de rolagem ou arredondamento do zoom do navegador, não teclado.
+    const valor = `${diferenca >= PISO_TECLADO_PX ? Math.round(diferenca) : 0}px`
     if (valor !== ultimo) raiz.style.setProperty('--bt-teclado-h', ultimo = valor)
 
     // Documento que não rola (AppShell): qualquer deslocamento que o iOS deixa depois do teclado ou da volta ao app é o bug; volta a 0.
     const deslocado = win.scrollX !== 0 || win.scrollY !== 0 || (vv != null && (vv.offsetTop !== 0 || vv.offsetLeft !== 0))
-    if (deslocado && win.getComputedStyle(raiz).overflowY === 'hidden') win.scrollTo(0, 0)
+    if (semZoom && deslocado && win.getComputedStyle(raiz).overflowY === 'hidden') win.scrollTo(0, 0)
   }
   const agendar = () => {
     if (quadro === null) quadro = win.requestAnimationFrame(medir)

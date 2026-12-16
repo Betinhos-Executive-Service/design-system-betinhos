@@ -550,7 +550,7 @@ Nenhuma unidade de CSS acompanha o teclado do iOS, e no app instalado `100%`, `s
 | `--bt-safe-top`, `-right`, `-bottom`, `-left` | `env(safe-area-inset-*, 0px)` |
 | `--bt-safe-bottom-util` | base segura que some quando o teclado cobre a base: `max(0px, safe-bottom − teclado)` |
 | `--bt-tela-h` | altura útil da tela: `100vh`, `100dvh` onde existe; no app instalado (`display-mode: standalone`) `min(100lvh, 100dvh + safe-top)`, porque o iOS 26 mede `100%`/`svh`/`dvh` ~47 px curtos. Só CSS: o instalador não grava |
-| `--bt-teclado-h` | `0px`; só o instalador altera (`max(0, innerHeight − visualViewport.height − offsetTop)`, 0 com zoom) |
+| `--bt-teclado-h` | `0px`; só o instalador altera (`innerHeight − visualViewport.height − offsetTop`; 0 com zoom ou abaixo de 80 px, que é barra de rolagem ou arredondamento) |
 | `--bt-tela-visivel-h` | `calc(var(--bt-tela-h) - var(--bt-teclado-h))` |
 
 - **Uma chamada por app:** `import { instalarViewport } from '@betinhos-executive-service/ui'` (ou `.../ui/viewport`, sem React, para página HTML pura) e `instalarViewport()` na inicialização. Idempotente; devolve a função que desfaz. Mantém `--bt-teclado-h` e marca `<html data-bt-viewport>`: com o `AppShell`, a marca trava o documento (quem rola é `.bt-shell__main`) e o instalador corrige, no `scroll` e nos demais eventos, o deslocamento que o iOS deixa depois do teclado.
