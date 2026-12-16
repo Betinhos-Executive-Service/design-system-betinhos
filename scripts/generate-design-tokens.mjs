@@ -171,6 +171,12 @@ export function generateCss(document) {
 
   lines.push("}");
 
+  // 100vh é o piso e 100dvh vale onde existe; no app instalado o dvh fica curto pela barra de status, então lvh limitado por dvh + topo seguro.
+  lines.push(
+    "", "@supports (height: 100dvh) {", `  :root { --${prefix}-tela-h: 100dvh; }`, "}",
+    "", "@media (display-mode: standalone) {", `  :root { --${prefix}-tela-h: min(100lvh, calc(100dvh + var(--${prefix}-safe-top))); }`, "}",
+  );
+
   // Escuro é opt-in: data-theme="dark" força; data-theme="auto" segue o sistema. Sem atributo, claro.
   const dark = metadata.modes?.dark;
   if (dark) {

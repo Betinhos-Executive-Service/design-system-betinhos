@@ -6,6 +6,7 @@ export {
 } from './components/Audit'
 export { AlertCard, type AlertCardProps, type AlertCardTone } from './components/AlertCard'
 export { BuildBadge, formatBuild } from './BuildBadge'
+export { instalarViewport } from './viewport'
 export { Button, buttonClassName, type ButtonProps, type ButtonSize, type ButtonVariant } from './components/Button'
 export { Checkbox, ChoiceGroup, Radio, Switch, type ChoiceProps } from './components/Choice'
 export { DateTile, dateTileParts, type DateTileProps } from './components/DateTile'
