@@ -171,6 +171,9 @@ export function generateCss(document) {
 
   lines.push("}");
 
+  // 100vh é o piso; 100dvh vale onde existe. O instalador JS (instalarViewport) sobrescreve --bt-tela-h no <html>.
+  lines.push("", "@supports (height: 100dvh) {", `  :root { --${prefix}-tela-h: 100dvh; }`, "}");
+
   // Escuro é opt-in: data-theme="dark" força; data-theme="auto" segue o sistema. Sem atributo, claro.
   const dark = metadata.modes?.dark;
   if (dark) {

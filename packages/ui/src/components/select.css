@@ -102,3 +102,5 @@
   .bt-select-panel { animation: none; }
   .bt-select__caret svg { transition: none; }
 }
+
+@media (pointer: coarse) { .bt-select-panel__search { font-size: 16px; } }

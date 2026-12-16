@@ -67,3 +67,6 @@
 @media (prefers-reduced-motion: reduce) {
   .bt-control { transition: none; }
 }
+
+/* iOS dá zoom na página ao focar campo abaixo de 16 px. */
+@media (pointer: coarse) { .bt-control, .bt-control--compact, .bt-control__input { font-size: 16px; } }

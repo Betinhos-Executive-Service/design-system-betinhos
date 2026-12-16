@@ -1,5 +1,5 @@
 /* Dialog: caixa centrada, entra de 95% com opacidade. */
-.bt-dialog { width: min(440px, calc(100vw - 32px)); max-width: none; margin: auto; padding: 0; border: 0; border-radius: var(--bt-radius-lg); background: var(--bt-color-surface); color: var(--bt-color-text-primary); font-family: var(--bt-font-family-sans); box-shadow: var(--bt-shadow-popover); }
+.bt-dialog { inset: var(--bt-safe-top) var(--bt-safe-right) calc(var(--bt-teclado-h) + var(--bt-safe-bottom-util)) var(--bt-safe-left); width: min(440px, calc(100vw - 32px)); max-width: none; max-height: calc(var(--bt-tela-visivel-h) - var(--bt-safe-top) - var(--bt-safe-bottom-util) - var(--bt-space-4)); margin: auto; overflow: auto; padding: 0; border: 0; border-radius: var(--bt-radius-lg); background: var(--bt-color-surface); color: var(--bt-color-text-primary); font-family: var(--bt-font-family-sans); box-shadow: var(--bt-shadow-popover); }
 .bt-dialog::backdrop { background-color: rgba(0, 26, 61, var(--bt-opacity-backdrop)); }
 .bt-dialog[open] { animation: bt-dialog-in var(--bt-duration-normal) var(--bt-ease-out); }
 @keyframes bt-dialog-in { from { opacity: 0; transform: scale(.95); } }

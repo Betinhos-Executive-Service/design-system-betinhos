@@ -1,10 +1,12 @@
 {
   "name": "@betinhos-executive-service/ui",
-  "version": "3.14.1",
+  "version": "3.15.0",
   "description": "Componentes React do Design System Betinhos.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./viewport": "./src/viewport.ts",
+    "./stylelint-area-segura": "./stylelint-area-segura.cjs",
     "./error-logger": "./src/errorLogger.ts",
     "./error-logger.js": "./dist/error-logger.js",
     "./error-logger.iife.js": "./dist/error-logger.iife.js",
@@ -15,6 +17,7 @@
   "files": [
     "src",
     "dist",
+    "stylelint-area-segura.cjs",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx"
   ],

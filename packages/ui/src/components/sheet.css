@@ -1,8 +1,8 @@
 /* Sheet: bottom sheet <dialog> em dois níveis (metade/cheio); anima só transform e opacity. */
 .bt-sheet {
-  --bt-sheet-height: 92dvh;
-  --bt-sheet-offset: 37dvh; /* metade: mostra ~55% da tela */
-  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none;
+  --bt-sheet-height: min(calc(var(--bt-tela-visivel-h) * .92), calc(var(--bt-tela-visivel-h) - var(--bt-safe-top) - var(--bt-space-2)));
+  --bt-sheet-offset: calc(var(--bt-tela-visivel-h) * .37); /* metade: mostra ~55% da tela */
+  position: fixed; inset: 0 0 auto 0; width: 100%; max-width: none; height: var(--bt-tela-h); max-height: none;
   margin: 0; padding: 0; border: 0; background: transparent;
   /* clip, não hidden: hidden ainda rola por programa, e o showModal focava o "Fechar" com o painel fora da tela (rodapé ia para o meio). */
   overflow: clip;
@@ -17,7 +17,7 @@
 .bt-sheet[data-closing]::backdrop { opacity: 0; transition-duration: 150ms; }
 
 .bt-sheet__panel {
-  position: absolute; inset: auto 0 0 0; height: var(--bt-sheet-height);
+  position: absolute; inset: auto 0 var(--bt-teclado-h) 0; height: var(--bt-sheet-height);
   display: flex; flex-direction: column;
   background-color: var(--bt-color-surface-neutral);
   border-radius: var(--bt-radius-xl) var(--bt-radius-xl) 0 0;
@@ -58,7 +58,7 @@
 
 /* Rodapé acompanha a borda visível: na metade, sobe o mesmo deslocamento do painel. */
 .bt-sheet__foot {
-  padding: var(--bt-space-3) var(--bt-space-4) calc(var(--bt-space-3) + env(safe-area-inset-bottom));
+  padding: var(--bt-space-3) var(--bt-space-4) calc(var(--bt-space-3) + var(--bt-safe-bottom-util));
   background-color: var(--bt-color-surface); border-top: 1px solid var(--bt-color-border);
   transform: translateY(calc(-1 * var(--bt-sheet-offset)));
   transition: transform var(--bt-drawer-duration-enter) var(--bt-ease-drawer);
