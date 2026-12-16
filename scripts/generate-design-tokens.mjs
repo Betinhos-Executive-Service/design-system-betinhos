@@ -171,8 +171,7 @@ export function generateCss(document) {
 
   lines.push("}");
 
-  // 100vh é o piso; 100dvh vale onde existe. No app instalado o iOS 26 mede 100%/svh/dvh ~47 px curtos (barra de status):
-  // a tela é o menor entre a altura grande (lvh) e dvh + topo seguro (fórmula provada em aparelho, PROD 29/11/2026).
+  // 100vh é o piso e 100dvh vale onde existe; no app instalado o dvh fica curto pela barra de status, então lvh limitado por dvh + topo seguro.
   lines.push(
     "", "@supports (height: 100dvh) {", `  :root { --${prefix}-tela-h: 100dvh; }`, "}",
     "", "@media (display-mode: standalone) {", `  :root { --${prefix}-tela-h: min(100lvh, calc(100dvh + var(--${prefix}-safe-top))); }`, "}",

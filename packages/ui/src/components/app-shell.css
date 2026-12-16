@@ -132,8 +132,6 @@
 }
 @keyframes bt-shell-fade { from { opacity: 0; } to { opacity: 1; } }
 
-@media (pointer: coarse) { .bt-shell__search > input { font-size: 16px; } }
-
 /* App de tela cheia (instalarViewport + AppShell): o documento não rola, quem rola é .bt-shell__main.
    No app instalado do iOS 26 o WebKit mede o viewport sem a barra de status e o fixo termina ~47 px antes do fim da tela;
    o body ocupa --bt-tela-h e vira o bloco de contenção dos fixos (transform), como o shell fazia à mão. */

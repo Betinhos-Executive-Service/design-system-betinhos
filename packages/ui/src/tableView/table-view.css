@@ -366,5 +366,3 @@ body.bt-columns-grabbing, body.bt-columns-grabbing * { cursor: grabbing !importa
   .bt-filters__addbtn:active, .bt-filters__conn--toggle:active { transform: none; }
 }
 .bt-fpop__host { display: contents; }
-
-@media (pointer: coarse) { .bt-fpick__search { font-size: 16px; } }

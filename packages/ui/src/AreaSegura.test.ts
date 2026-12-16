@@ -1,19 +1,28 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { expect, it } from 'vitest'
 // Ambiente node. Sem stylelint no repo: confere o CSS do pacote direto e valida as expressões da config exportada.
-it('CSS do pacote não usa 100vh nem env(safe-area-inset) (só os tokens)', async () => {
-  const { readFileSync, readdirSync } = await import('node:fs')
-  const dir = new URL('./', import.meta.url)
-  const files = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.css'))
-  expect(files.length).toBeGreaterThan(10)
-  for (const file of files) {
-    const css = readFileSync(new URL(file, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+const dir = new URL('./', import.meta.url)
+const cssDoPacote = () => readdirSync(dir, { recursive: true, encoding: 'utf8' })
+  .filter((f) => f.endsWith('.css'))
+  .map((file) => ({ file, css: readFileSync(new URL(file, dir), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '') }))
+
+it('CSS do pacote não usa 100vh nem env(safe-area-inset) (só os tokens)', () => {
+  const arquivos = cssDoPacote()
+  expect(arquivos.length).toBeGreaterThan(10)
+  for (const { file, css } of arquivos) {
     expect(css, file).not.toMatch(/(^|[^\w.-])100[dsl]?vh\b/)
     expect(css, file).not.toMatch(/env\(\s*safe-area/)
   }
 })
 
-it('config de stylelint barra 100vh e env(safe-area) e deixa passar o resto', async () => {
-  const { createRequire } = await import('node:module')
+it('só o arquivo de tokens define --bt-tela-h, --bt-teclado-h e --bt-safe-*', () => {
+  for (const { file, css } of cssDoPacote()) {
+    expect(css, file).not.toMatch(/--bt-(tela-h|teclado-h|tela-visivel-h|safe-[\w-]+)\s*:/)
+  }
+})
+
+it('config de stylelint barra 100vh e env(safe-area) e deixa passar o resto', () => {
   const config = createRequire(import.meta.url)('../stylelint-area-segura.cjs')
   const [mapa] = config.rules['declaration-property-value-disallowed-list'] as [Record<string, string[]>]
   const padroes = mapa['/.*/'].map((p) => new RegExp(p.slice(1, -1)))

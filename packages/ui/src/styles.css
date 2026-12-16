@@ -67,3 +67,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   pointer-events: none;
   user-select: none;
 }
+
+/* iOS dá zoom na página ao focar campo abaixo de 16 px. Fica por último para vencer, por ordem, as regras dos componentes (mesma especificidade). */
+@media (pointer: coarse) {
+  .bt-control__input, .bt-shell__search > input, .bt-select-panel__search, .bt-fpick__search { font-size: 16px; }
+}

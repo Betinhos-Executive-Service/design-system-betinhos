@@ -557,6 +557,8 @@ Nenhuma unidade de CSS acompanha o teclado do iOS, e no app instalado `100%`, `s
 - **`viewport-fit=cover` é obrigatório** no `<meta name="viewport">`; sem ele o aparelho informa 0 nos insets e a barrinha de início cobre o rodapé.
 - **Proibido `100vh` (e `100dvh`, `100svh`, `100lvh`) e `env(safe-area-inset-*)` fora do DS.** Use `--bt-tela-h`, `--bt-tela-visivel-h` e `--bt-safe-*`. A trava é o stylelint: `extends: ['@betinhos-executive-service/ui/stylelint-area-segura']`.
 - **Rodapé fixo, gaveta, modal e sheet:** altura máxima por `--bt-tela-visivel-h`; o rodapé fica acima do teclado. A base segura (34 px) não zera com o teclado no iOS, por isso rodapé usa `--bt-safe-bottom-util`, nunca `--bt-safe-bottom` somado ao teclado.
+- **`--bt-safe-bottom` ou `--bt-safe-bottom-util`:** `--bt-safe-bottom` para o que não sobe com o teclado (rodapé do shell, rail); `--bt-safe-bottom-util` para o que sobe (rodapé de gaveta e de sheet, dock, barra de seleção).
+- **O que a trava do stylelint cobre:** declarações em `.css` com `100vh`/`100dvh`/`100svh`/`100lvh` e `env(safe-area-inset-*)`. Não cobre `vh` parcial (`60vh`), estilo inline nem `window.innerHeight` em TS.
 - **Campo com 16 px no toque** (`@media (pointer: coarse)`): abaixo disso o iOS dá zoom ao focar. Os campos do DS já fazem; campo próprio repete a regra.
 - **Medido** (iPhone 390x844, iOS 26.3, app instalado, 16/12/2026): topo 47 px, base 34 px, teclado ~403 px (pico 420); `100%`/`svh` = 797, `lvh` = 844 no app com `cover`. Safari em aba e Android: sem medida do aparelho.
 
