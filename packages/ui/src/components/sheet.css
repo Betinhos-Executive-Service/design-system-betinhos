@@ -8,6 +8,8 @@
   overflow: clip;
 }
 .bt-sheet[data-level='full'] { --bt-sheet-offset: 0px; }
+/* Teclado aberto: a metade não cabe (cabeçalho + rodapé comem o que sobra); o sheet ocupa a área visível e o corpo rola. */
+html[data-bt-teclado] .bt-sheet { --bt-sheet-offset: 0px; }
 .bt-sheet::backdrop {
   background-color: rgba(0, 26, 61, var(--bt-opacity-backdrop)); /* igual ao Drawer */
   opacity: 1;
@@ -49,7 +51,7 @@
 .bt-sheet__close:focus-visible, .bt-sheet__expand:focus-visible { outline: 0; border-color: var(--bt-focus-border); box-shadow: var(--bt-focus-ring); }
 
 .bt-sheet__body { flex: 1; overflow: hidden; padding: var(--bt-space-4); padding-bottom: calc(var(--bt-sheet-offset) + 96px); }
-.bt-sheet[data-level='full'] .bt-sheet__body { overflow-y: auto; overscroll-behavior: contain; padding-bottom: var(--bt-space-4); }
+.bt-sheet[data-level='full'] .bt-sheet__body, html[data-bt-teclado] .bt-sheet__body { overflow-y: auto; overscroll-behavior: contain; padding-bottom: var(--bt-space-4); }
 .bt-sheet__expand {
   width: 100%; min-height: var(--bt-control-height-touch); margin-top: var(--bt-space-3); cursor: pointer;
   border: 1px solid var(--bt-color-border); border-radius: var(--bt-radius-md); background-color: var(--bt-color-surface); color: var(--bt-color-action); font: inherit; font-weight: var(--bt-font-weight-bold);

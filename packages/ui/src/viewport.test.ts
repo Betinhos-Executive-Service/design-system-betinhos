@@ -27,6 +27,7 @@ function janela(opcoes: { vv?: boolean; fixo?: boolean } = {}) {
         style: { setProperty: (n: string, v: string) => { props.set(n, v) }, removeProperty: (n: string) => { props.delete(n); return '' } },
         setAttribute: (n: string) => { atributos.add(n) },
         removeAttribute: (n: string) => { atributos.delete(n) },
+        toggleAttribute: (n: string, liga: boolean) => { if (liga) atributos.add(n); else atributos.delete(n) },
       },
     }),
     visualViewport: opcoes.vv === false ? null : vv,
@@ -38,13 +39,15 @@ function janela(opcoes: { vv?: boolean; fixo?: boolean } = {}) {
 
 describe('instalarViewport', () => {
   it('teclado = innerHeight - visualViewport.height - offsetTop, nunca negativo', () => {
-    const { win, vv, props, rodarQuadro } = janela()
+    const { win, vv, props, atributos, rodarQuadro } = janela()
     instalar(win)
     expect(props.get('--bt-teclado-h')).toBe('403px')
+    expect(atributos.has('data-bt-teclado')).toBe(true)
     vv.height = 844
     vv.dispatchEvent(new Event('resize'))
     rodarQuadro()
     expect(props.get('--bt-teclado-h')).toBe('0px')
+    expect(atributos.has('data-bt-teclado')).toBe(false)
     vv.height = 400; vv.offsetTop = 40
     vv.dispatchEvent(new Event('scroll'))
     rodarQuadro()

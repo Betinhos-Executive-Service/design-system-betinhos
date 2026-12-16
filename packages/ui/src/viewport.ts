@@ -3,7 +3,7 @@
 const PISO_TECLADO_PX = 80
 const instalados = new WeakMap<Window, () => void>()
 
-/** Mantém no `<html>` `--bt-teclado-h`, a marca `data-bt-viewport` e a correção de rolagem. Uma chamada por app; devolve a função que desfaz. */
+/** Mantém no `<html>` `--bt-teclado-h`, as marcas `data-bt-viewport` e `data-bt-teclado` (teclado aberto) e a correção de rolagem. Uma chamada por app; devolve a função que desfaz. */
 export function instalarViewport(win: Window = window): () => void {
   const existente = instalados.get(win)
   if (existente) return existente
@@ -20,7 +20,10 @@ export function instalarViewport(win: Window = window): () => void {
     const diferenca = vv && semZoom ? win.innerHeight - vv.height - vv.offsetTop : 0
     // Abaixo do piso é barra de rolagem ou arredondamento do zoom do navegador, não teclado.
     const valor = `${diferenca >= PISO_TECLADO_PX ? Math.round(diferenca) : 0}px`
-    if (valor !== ultimo) raiz.style.setProperty('--bt-teclado-h', ultimo = valor)
+    if (valor !== ultimo) {
+      raiz.style.setProperty('--bt-teclado-h', ultimo = valor)
+      raiz.toggleAttribute('data-bt-teclado', valor !== '0px')
+    }
 
     // Documento que não rola (AppShell): qualquer deslocamento que o iOS deixa depois do teclado ou da volta ao app é o bug; volta a 0.
     const deslocado = win.scrollX !== 0 || win.scrollY !== 0 || (vv != null && (vv.offsetTop !== 0 || vv.offsetLeft !== 0))
@@ -43,6 +46,7 @@ export function instalarViewport(win: Window = window): () => void {
     if (quadro !== null) win.cancelAnimationFrame(quadro)
     raiz.style.removeProperty('--bt-teclado-h')
     raiz.removeAttribute('data-bt-viewport')
+    raiz.removeAttribute('data-bt-teclado')
     instalados.delete(win)
   }
   instalados.set(win, desfazer)
