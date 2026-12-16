@@ -290,6 +290,10 @@
   :root { --bt-tela-h: 100dvh; }
 }
 
+@media (display-mode: standalone) {
+  :root { --bt-tela-h: min(100lvh, calc(100dvh + var(--bt-safe-top))); }
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bt-theme-mode: dark;

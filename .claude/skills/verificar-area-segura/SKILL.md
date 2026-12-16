@@ -16,7 +16,7 @@ description: "Verifica os tokens de área segura, altura e teclado (--bt-safe-*,
 
 ## Casos de borda
 - Sem aparelho no CI: iPhone real (app instalado e Safari) é a prova final; o instalador só é provado por janela falsa.
-- `--bt-tela-h` inline no `<html>` (instalador) vence o valor do `:root`; ao desfazer, a variável volta ao CSS.
+- `--bt-tela-h` vem só do CSS dos tokens (`100vh` → `100dvh` → `min(100lvh, 100dvh + safe-top)` em `display-mode: standalone`); o instalador não grava essa variável. Conferir no app instalado: valor igual à tela inteira (844 no iPhone medido).
 
 ## Evidência obrigatória
 - Saída dos testes e prints do passo 4 (com e sem teclado) em `.verificacao/<data>-<branch>/`.

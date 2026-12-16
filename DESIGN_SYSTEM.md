@@ -549,11 +549,11 @@ Nenhuma unidade de CSS acompanha o teclado do iOS, e no app instalado `100%`, `s
 |---|---|
 | `--bt-safe-top`, `-right`, `-bottom`, `-left` | `env(safe-area-inset-*, 0px)` |
 | `--bt-safe-bottom-util` | base segura que some quando o teclado cobre a base: `max(0px, safe-bottom − teclado)` |
-| `--bt-tela-h` | altura útil da tela: `100vh`, `100dvh` onde existe; no app instalado o instalador grava a altura medida |
+| `--bt-tela-h` | altura útil da tela: `100vh`, `100dvh` onde existe; no app instalado (`display-mode: standalone`) `min(100lvh, 100dvh + safe-top)`, porque o iOS 26 mede `100%`/`svh`/`dvh` ~47 px curtos. Só CSS: o instalador não grava |
 | `--bt-teclado-h` | `0px`; só o instalador altera (`max(0, innerHeight − visualViewport.height − offsetTop)`, 0 com zoom) |
 | `--bt-tela-visivel-h` | `calc(var(--bt-tela-h) - var(--bt-teclado-h))` |
 
-- **Uma chamada por app:** `import { instalarViewport } from '@betinhos-executive-service/ui'` (ou `.../ui/viewport`, sem React, para página HTML pura) e `instalarViewport()` na inicialização. Idempotente; devolve a função que desfaz. Marca `<html data-bt-viewport>`: com o `AppShell`, é o que trava o documento (quem rola é `.bt-shell__main`) e corrige o deslocamento que o iOS deixa depois do teclado.
+- **Uma chamada por app:** `import { instalarViewport } from '@betinhos-executive-service/ui'` (ou `.../ui/viewport`, sem React, para página HTML pura) e `instalarViewport()` na inicialização. Idempotente; devolve a função que desfaz. Mantém `--bt-teclado-h` e marca `<html data-bt-viewport>`: com o `AppShell`, a marca trava o documento (quem rola é `.bt-shell__main`) e o instalador corrige, no `scroll` e nos demais eventos, o deslocamento que o iOS deixa depois do teclado.
 - **`viewport-fit=cover` é obrigatório** no `<meta name="viewport">`; sem ele o aparelho informa 0 nos insets e a barrinha de início cobre o rodapé.
 - **Proibido `100vh` (e `100dvh`, `100svh`, `100lvh`) e `env(safe-area-inset-*)` fora do DS.** Use `--bt-tela-h`, `--bt-tela-visivel-h` e `--bt-safe-*`. A trava é o stylelint: `extends: ['@betinhos-executive-service/ui/stylelint-area-segura']`.
 - **Rodapé fixo, gaveta, modal e sheet:** altura máxima por `--bt-tela-visivel-h`; o rodapé fica acima do teclado. A base segura (34 px) não zera com o teclado no iOS, por isso rodapé usa `--bt-safe-bottom-util`, nunca `--bt-safe-bottom` somado ao teclado.
@@ -1702,6 +1702,10 @@ Este bloco permite implementação mesmo quando os arquivos auxiliares não acom
   :root { --bt-tela-h: 100dvh; }
 }
 
+@media (display-mode: standalone) {
+  :root { --bt-tela-h: min(100lvh, calc(100dvh + var(--bt-safe-top))); }
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bt-theme-mode: dark;
@@ -1811,7 +1815,7 @@ O padrão de mercado não é apenas um PDF de marca. É um produto versionado: t
 
 ### 3.15.0 — 16/12/2026
 
-- §8.5 **Área segura, altura e teclado (iOS)** (nova): tokens `--bt-safe-top|right|bottom|left`, `--bt-safe-bottom-util`, `--bt-tela-h`, `--bt-teclado-h` e `--bt-tela-visivel-h`; `instalarViewport()` (também em `@betinhos-executive-service/ui/viewport`, sem React) mantém altura e teclado no `<html>`; config de stylelint `@betinhos-executive-service/ui/stylelint-area-segura` barra `100vh` e `env(safe-area-inset-*)` fora do DS.
+- §8.5 **Área segura, altura e teclado (iOS)** (nova): tokens `--bt-safe-top|right|bottom|left`, `--bt-safe-bottom-util`, `--bt-tela-h`, `--bt-teclado-h` e `--bt-tela-visivel-h`; `instalarViewport()` (também em `@betinhos-executive-service/ui/viewport`, sem React) mantém o teclado no `<html>` e corrige a rolagem do iOS; `--bt-tela-h` no app instalado vem do CSS dos tokens; config de stylelint `@betinhos-executive-service/ui/stylelint-area-segura` barra `100vh` e `env(safe-area-inset-*)` fora do DS.
 - `AppShell` ocupa `--bt-tela-h` e, com `instalarViewport()`, absorve o remendo do app instalado do iOS (documento fixo, body como contenção dos fixos). `Drawer`, `Dialog` e `Sheet` respeitam topo e base seguros e ficam acima do teclado; o toast respeita o topo seguro. Campos e buscas passam a 16 px em tela de toque (`pointer: coarse`), para o iOS não dar zoom ao focar.
 
 ### 3.14.1 — 15/12/2026

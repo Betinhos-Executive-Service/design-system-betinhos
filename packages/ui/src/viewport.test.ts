@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { instalarViewport } from './viewport'
 
-function janela(opcoes: { vv?: boolean; instalado?: boolean; fixo?: boolean } = {}) {
+function janela(opcoes: { vv?: boolean; fixo?: boolean } = {}) {
   const props = new Map<string, string>()
   const atributos = new Set<string>()
   const filas: Array<() => void> = []
@@ -28,7 +28,6 @@ function janela(opcoes: { vv?: boolean; instalado?: boolean; fixo?: boolean } = 
       },
     }),
     visualViewport: opcoes.vv === false ? null : vv,
-    navigator: { userAgent: '', standalone: opcoes.instalado },
     getComputedStyle: () => ({ overflowY: opcoes.fixo ? 'hidden' : 'visible' }),
   })
   const rodarQuadro = () => { const fila = filas.splice(0); fila.forEach((cb) => cb()) }
@@ -67,18 +66,12 @@ describe('instalarViewport', () => {
     expect(props.get('--bt-teclado-h')).toBe('403px')
   })
 
-  it('--bt-tela-h só no app instalado, com a altura medida', () => {
-    const aba = janela()
-    instalarViewport(aba.win)
-    expect(aba.props.has('--bt-tela-h')).toBe(false)
-
-    const app = janela({ instalado: true })
-    instalarViewport(app.win)
-    expect(app.props.get('--bt-tela-h')).toBe('844px')
-    app.win.innerHeight = 390
-    app.win.dispatchEvent(new Event('orientationchange'))
-    app.rodarQuadro()
-    expect(app.props.get('--bt-tela-h')).toBe('390px')
+  it('não grava --bt-tela-h (vem dos tokens CSS)', () => {
+    const { win, props, rodarQuadro } = janela()
+    instalarViewport(win)
+    win.dispatchEvent(new Event('resize'))
+    rodarQuadro()
+    expect(props.has('--bt-tela-h')).toBe(false)
   })
 
   it('agrupa vários eventos num só quadro', () => {
@@ -100,7 +93,7 @@ describe('instalarViewport', () => {
   })
 
   it('desfaz ouvintes, variáveis e marca; permite instalar de novo', () => {
-    const { win, props, atributos, contagem } = janela({ instalado: true })
+    const { win, props, atributos, contagem } = janela()
     const desfazer = instalarViewport(win)
     expect(atributos.has('data-bt-viewport')).toBe(true)
     desfazer()
@@ -121,6 +114,10 @@ describe('instalarViewport', () => {
     fixo.win.scrollY = 47
     instalarViewport(fixo.win)
     expect(fixo.contagem.scrollTo).toBe(1)
+    fixo.win.scrollY = 20
+    fixo.win.dispatchEvent(new Event('scroll'))
+    fixo.rodarQuadro()
+    expect(fixo.contagem.scrollTo).toBe(2)
 
     const livre = janela()
     livre.win.scrollY = 47
