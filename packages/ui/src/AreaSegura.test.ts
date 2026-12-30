@@ -22,6 +22,11 @@ it('só o arquivo de tokens define --bt-tela-h, --bt-teclado-h e --bt-safe-*', (
   }
 })
 
+it('nenhum seletor usa html:has() (refaz o estilo da página inteira) e a trava do documento depende da marca do AppShell', () => {
+  for (const { file, css } of cssDoPacote()) expect(css, file).not.toMatch(/(\bhtml|:root)[^\s{,]*:has\(/)
+  expect(cssDoPacote().find(({ file }) => file.endsWith('app-shell.css'))?.css).toContain('html[data-bt-viewport][data-bt-shell]')
+})
+
 it('config de stylelint barra 100vh e env(safe-area) e deixa passar o resto', () => {
   const config = createRequire(import.meta.url)('../stylelint-area-segura.cjs')
   const [mapa] = config.rules['declaration-property-value-disallowed-list'] as [Record<string, string[]>]
