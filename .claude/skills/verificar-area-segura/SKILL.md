@@ -5,14 +5,16 @@ description: "Verifica os tokens de área segura, altura e teclado (--bt-safe-*,
 # Verificar área segura, altura e teclado
 
 ## Cobre
-- Código: `packages/ui/src/viewport.ts` (`instalarViewport`), `viewport.test.ts`, `AreaSegura.test.ts`, `packages/ui/stylelint-area-segura.cjs`, tokens `safe`, `tela`, `teclado`, `tela-visivel` em `design-tokens.json`, e os CSS de `app-shell`, `drawer`, `dialog`, `sheet`, `alert`, `field`.
+- Código: `packages/ui/src/viewport.ts` (`instalarViewport`), `viewport.test.ts`, `AreaSegura.test.ts`, `packages/ui/stylelint-area-segura.cjs`, a marca `data-bt-shell` (`components/AppShell.tsx`, `AppShell.documento.test.tsx`), tokens `safe`, `tela`, `teclado`, `tela-visivel` em `design-tokens.json`, e os CSS de `app-shell`, `drawer`, `dialog`, `sheet`, `alert`, `field`.
 
 ## Roteiro
 1. `node scripts/generate-design-tokens.mjs && node scripts/validate-design-system.mjs && node scripts/check-versions.mjs` sem erro.
-2. `pnpm --filter @betinhos-executive-service/ui exec vitest run src/viewport.test.ts src/AreaSegura.test.ts` verde; `pnpm typecheck` sem erro.
+2. `pnpm --filter @betinhos-executive-service/ui exec vitest run src/viewport.test.ts src/AreaSegura.test.ts src/components/AppShell.documento.test.tsx` verde; `pnpm typecheck` sem erro.
 3. `rg -n "100[dsl]?vh|env\\(safe-area" packages/ui/src --glob "*.css" --glob "*.tsx"` sem resultado fora de comentário.
 4. Chromium 390x844 na vitrine: forçar no `<html>` `--bt-safe-top:47px; --bt-safe-bottom:34px; --bt-teclado-h:403px` e abrir Drawer, Dialog e Sheet com campo: cabeçalho abaixo dos 47 px, botões do rodapé acima dos 403 px, sem faixa de 34 px somada ao teclado; toast abaixo dos 47 px. Com `--bt-teclado-h:0px` o rodapé volta a ter 34 px de base.
 5. Campo em `pointer: coarse` (emulação de toque): `getComputedStyle(input).fontSize === '16px'`.
+
+6. Trava do documento (desde a 3.15.2): com `AppShell` montado e `instalarViewport()`, `<html>` tem `data-bt-viewport` e `data-bt-shell`, e o `overflow` computado de `html` e `body` é `hidden`; sem o shell, a marca some e o documento rola.
 
 ## Casos de borda
 - Sem aparelho no CI: iPhone real (app instalado e Safari) é a prova final; o instalador só é provado por janela falsa.

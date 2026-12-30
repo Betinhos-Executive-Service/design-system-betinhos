@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { memo, useCallback, useEffect, useId, useInsertionEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { normalizeSearch } from './Select'
 import { ShellHeaderContext, useShellHeaderEntry, useShellHeaderStore } from './ShellHeader'
 import { useMediaQuery } from '../useMediaQuery'
@@ -151,6 +151,17 @@ const NavGroups = memo(function NavGroups({ groups, openGroups, filtering, activ
   )
 })
 
+/** AppShells na tela: a marca `data-bt-shell` do `<html>`, que trava o documento (app-shell.css), sai com o último. */
+let montados = 0
+function useMarcaDoDocumento() {
+  // Não é useLayoutEffect: o React o desfaz quando um Suspense de fora esconde o shell, e o documento destravaria a cada carregamento.
+  useInsertionEffect(() => {
+    montados += 1
+    document.documentElement.setAttribute('data-bt-shell', '')
+    return () => { if (--montados === 0) document.documentElement.removeAttribute('data-bt-shell') }
+  }, [])
+}
+
 /**
  * Chrome persistente: navegação navy à esquerda com dois desenhos independentes, sidebar de 238px
  * (grupos em acordeão, busca, rodapé) e trilho de 72px (só ícones, popover ao pousar). No celular a
@@ -177,6 +188,7 @@ export function AppShell({ brand, groups, activeId, title, headerActions, status
   const closeRef = useRef<HTMLButtonElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  useMarcaDoDocumento()
   const total = groups.reduce((sum, group) => sum + group.items.length, 0)
   const showSearch = searchable ?? total > 12
   const rail = desktop && collapsible && collapsed
